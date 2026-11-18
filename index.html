@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MILLENNIUM — RRHH</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --prim:#34408F; --prim-osc:#262F6B; --prim-clara:#E3B547;
+    --navy:#1F2557; --navy-2:#34408F;
+    --crema:#FBF1D9; --gris-100:#F6F6F7; --gris-200:#E9EAEC; --gris-400:#B3B6BC; --gris-700:#545862;
+    --texto:#22252B;
+    --verde:#3E7D5A; --verde-bg:#E3F0E8;
+    --rojo:#B42318; --rojo-bg:#FDE8E6;
+    --amarillo:#B7791F; --amarillo-bg:#FDF2DC;
+    --sombra:0 1px 3px rgba(20,24,32,.08),0 1px 2px rgba(20,24,32,.06);
+    --sombra-lg:0 8px 24px rgba(20,24,32,.16);
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--gris-100); color:var(--texto);}
+  #app{display:flex; min-height:100vh;}
+  .sidebar{width:230px; flex-shrink:0; background:linear-gradient(180deg,#141838,var(--navy)); color:#fff; display:flex; flex-direction:column; padding:22px 0; position:sticky; top:0; height:100vh;}
+  .brand{padding:0 20px 18px; border-bottom:1px solid rgba(255,255,255,.16);}
+  .brand-name{font-size:17px; font-weight:800; letter-spacing:.3px;}
+  .brand-name span{color:var(--prim-clara);}
+  .brand-logo{background:#fff; border-radius:9px; padding:12px 14px; margin-bottom:10px; border-bottom:3px solid #DDA62A;} .brand-logo img{width:100%; display:block;}
+  .brand-sub{font-size:11px; opacity:.8; margin-top:4px;}
+  .nav{padding:16px 10px; flex:1; overflow-y:auto;}
+  .nav-item{display:flex; align-items:center; gap:9px; padding:10px 12px; border-radius:8px; cursor:pointer; font-size:13.5px; font-weight:600; opacity:.85; margin-bottom:3px; border-left:3px solid transparent;}
+  .nav-item:hover{background:rgba(255,255,255,.08); opacity:1;}
+  .nav-item.active{background:rgba(255,255,255,.14); opacity:1; border-left-color:var(--prim);}
+  .sidebar-foot{padding:12px 20px; font-size:10.5px; opacity:.8; border-top:1px solid rgba(255,255,255,.16);}
+  .main{flex:1; padding:26px 32px; max-width:1500px; min-width:0;}
+  .topbar{display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;}
+  .page-title{font-size:21px; font-weight:800; color:var(--navy);}
+  .page-sub{font-size:12.5px; color:var(--gris-700); margin-top:2px;}
+  select,input,textarea{font-family:inherit; font-size:13px; padding:7px 9px; border:1px solid var(--gris-400); border-radius:7px; background:#fff; color:var(--texto);}
+  select:focus,input:focus,textarea:focus{outline:2px solid var(--prim-clara); outline-offset:1px;}
+  .btn{border:none; border-radius:8px; padding:9px 15px; font-weight:700; font-size:13px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; font-family:inherit;}
+  .btn-primary{background:var(--prim); color:#fff;}
+  .btn-primary:hover{background:var(--prim-osc);}
+  .btn-navy{background:var(--navy); color:#fff;}
+  .btn-navy:hover{background:#141838;}
+  .btn-ghost{background:var(--gris-200); color:var(--texto);}
+  .btn-ghost:hover{background:var(--gris-400); color:#fff;}
+  .btn-sm{padding:4px 8px; font-size:11.5px; border-radius:6px;}
+  .btn-danger{background:var(--rojo-bg); color:var(--rojo);}
+  .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:14px; margin-bottom:22px;}
+  .card{background:#fff; border-radius:var(--radius); padding:16px 18px; box-shadow:var(--sombra); border-top:3px solid var(--prim);}
+  .card.navy{border-top-color:var(--navy);}
+  .card.alerta{border-top-color:var(--rojo);}
+  .card-label{font-size:11px; color:var(--gris-700); font-weight:700; text-transform:uppercase; letter-spacing:.3px;}
+  .card-value{font-size:27px; font-weight:800; margin-top:5px; color:var(--navy);}
+  .card-sub{font-size:11.5px; color:var(--gris-700); margin-top:3px;}
+  .panel{background:#fff; border-radius:var(--radius); box-shadow:var(--sombra); padding:20px; margin-bottom:20px;}
+  .panel-title{font-size:14.5px; font-weight:800; margin-bottom:12px; color:var(--navy);}
+  .chart-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  .chart-grid.tres{grid-template-columns:1fr 1fr 1fr;}
+  @media (max-width:1000px){.chart-grid,.chart-grid.tres{grid-template-columns:1fr;}}
+  .chart-box{position:relative; height:250px;}
+  .filters{display:flex; gap:9px; flex-wrap:wrap; align-items:center;}
+  .filters label{font-size:11.5px; font-weight:700; color:var(--gris-700); margin-right:3px;}
+  .toolbar{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;}
+  table{width:100%; border-collapse:collapse; font-size:12.5px;}
+  thead th{text-align:left; padding:9px 10px; background:var(--navy); color:#fff; font-weight:700; font-size:11px; text-transform:uppercase; position:sticky; top:0; z-index:1;}
+  tbody td{padding:9px 10px; border-bottom:1px solid var(--gris-200); vertical-align:top;}
+  tbody tr:hover{background:var(--gris-100);}
+  .table-wrap{overflow-x:auto; max-height:600px; overflow-y:auto; border-radius:8px; border:1px solid var(--gris-200);}
+  .badge{display:inline-block; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:700; white-space:nowrap;}
+  .badge-verde{background:var(--verde-bg); color:var(--verde);}
+  .badge-rojo{background:var(--rojo-bg); color:var(--rojo);}
+  .badge-amarillo{background:var(--amarillo-bg); color:var(--amarillo);}
+  .badge-gris{background:var(--gris-200); color:var(--gris-700);}
+  .badge-navy{background:#E6E8EA; color:var(--navy);}
+  .empty{text-align:center; padding:44px 20px; color:var(--gris-700);}
+  .empty-icon{font-size:30px; margin-bottom:6px;}
+  .overlay{position:fixed; inset:0; background:rgba(20,24,32,.45); display:none; align-items:center; justify-content:center; z-index:50; padding:20px;}
+  .overlay.open{display:flex;}
+  .modal{background:#fff; border-radius:14px; width:100%; max-width:640px; max-height:92vh; overflow-y:auto; box-shadow:var(--sombra-lg);}
+  .modal.wide{max-width:900px;}
+  .modal-head{padding:18px 22px; border-bottom:1px solid var(--gris-200); display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; background:#fff; z-index:2;}
+  .modal-head h3{margin:0; font-size:15.5px; color:var(--navy);}
+  .modal-close{cursor:pointer; font-size:20px; color:var(--gris-700); background:none; border:none;}
+  .modal-body{padding:20px 22px;}
+  .form-row{display:grid; grid-template-columns:1fr 1fr; gap:13px; margin-bottom:13px;}
+  .form-row.tres{grid-template-columns:1fr 1fr 1fr;}
+  .form-row.full{grid-template-columns:1fr;}
+  .form-group label{display:block; font-size:11.5px; font-weight:700; color:var(--gris-700); margin-bottom:4px;}
+  .form-group select,.form-group input,.form-group textarea{width:100%;}
+  .modal-foot{padding:14px 22px; border-top:1px solid var(--gris-200); display:flex; justify-content:flex-end; gap:9px; position:sticky; bottom:0; background:#fff;}
+  .toast{position:fixed; bottom:22px; right:22px; background:var(--texto); color:#fff; padding:11px 16px; border-radius:8px; font-size:13px; box-shadow:var(--sombra-lg); display:none; z-index:100; max-width:420px;}
+  .toast.show{display:block;}
+  .toast.err{background:var(--rojo);}
+  .status-dot{width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:6px;}
+  .status-ok{background:#5FC28A;} .status-err{background:#F26B5B;} .status-wait{background:#F2B84B;}
+  .hint{font-size:11.5px; color:var(--gris-700); line-height:1.5;}
+  .banner{background:var(--crema); border:1px solid var(--prim-clara); border-radius:10px; padding:14px 18px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;}
+  .banner p{margin:0; font-size:12.5px; color:var(--gris-700); max-width:760px;}
+  .cap-row{cursor:pointer;}
+  .cap-detail{background:var(--gris-100);}
+  .cap-detail td{padding:0;}
+  .cap-detail-inner{padding:14px 18px;}
+  textarea{resize:vertical;}
+  .link{color:var(--prim); font-weight:700; cursor:pointer; text-decoration:underline;}
+  .sec-title{font-size:12px; font-weight:800; color:var(--prim); text-transform:uppercase; letter-spacing:.4px; margin:18px 0 8px;}
+  .comp-row{display:grid; grid-template-columns:170px 1fr 120px 34px; gap:8px; margin-bottom:6px; align-items:center;}
+  .niv{display:inline-flex; gap:2px; vertical-align:middle; margin-right:6px;}
+  .niv i{width:10px; height:10px; display:inline-block; background:var(--gris-200); border-radius:2px;}
+  .niv i.on{background:var(--navy);}
+  .org-wrap{overflow:auto; border:1px solid var(--gris-200); border-radius:8px; background:#fff;}
+  .seg{display:inline-flex; border:1px solid var(--gris-400); border-radius:8px; overflow:hidden;}
+  .seg button{border:none; background:#fff; padding:7px 12px; font-size:12.5px; font-weight:700; cursor:pointer; color:var(--gris-700); font-family:inherit;}
+  .seg button.active{background:var(--navy); color:#fff;}
+  .ficha-head{background:linear-gradient(120deg,var(--navy),var(--navy-2)); color:#fff; border-radius:12px; padding:18px 22px; display:flex; gap:18px; align-items:center; margin-bottom:18px; flex-wrap:wrap;}
+  .avatar{width:58px; height:58px; border-radius:50%; background:var(--prim); color:#fff; display:flex; align-items:center; justify-content:center; font-size:21px; font-weight:800; flex-shrink:0;}
+  .ficha-head .nm{font-size:19px; font-weight:800;}
+  .ficha-head .sub{font-size:12.5px; opacity:.85; margin-top:3px;}
+  .ficha-head .acc{margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;}
+  .kv{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-bottom:18px;}
+  .kv div{background:#fff; border:1px solid var(--gris-200); border-radius:8px; padding:10px 12px;}
+  .kv b{display:block; font-size:10.5px; text-transform:uppercase; color:var(--gris-700); letter-spacing:.3px; margin-bottom:3px;}
+  .drop{border:2px dashed var(--gris-400); border-radius:10px; padding:20px; text-align:center; color:var(--gris-700); font-size:13px; cursor:pointer; margin-bottom:12px;}
+  .drop.over{border-color:var(--prim); background:var(--crema);}
+  .prev td,.prev th{font-size:11.5px; padding:6px 8px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="sidebar">
+    <div class="brand">
+      <div class="brand-logo"><img id="brandLogo" alt="Millennium"></div>
+      <div class="brand-sub">Millennium Argentina S.R.L. · Tablero RRHH</div>
+    </div>
+    <div class="nav">
+      <div class="nav-item active" data-tab="resumen">&#9673; Resumen</div>
+      <div class="nav-item" data-tab="nomina">&#128100; Nómina</div>
+      <div class="nav-item" data-tab="perfiles">&#128203; Perfiles de puesto</div>
+      <div class="nav-item" data-tab="organigrama">&#128202; Organigrama</div>
+      <div class="nav-item" data-tab="capacitaciones">&#127891; Capacitaciones</div>
+      <div class="nav-item" data-tab="desempeno">&#11088; Desempeño</div>
+      <div class="nav-item" data-tab="ficha">&#128193; Ficha de empleado</div>
+    </div>
+    <div class="sidebar-foot"><span id="connStatus"><span class="status-dot status-wait"></span>Conectando…</span><div style="margin-top:6px;opacity:.7">ING Consultora Boutique</div></div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="page-title" id="pageTitle">Resumen</div>
+        <div class="page-sub" id="pageSub">Estado general de RRHH</div>
+      </div>
+      <div style="display:flex; gap:9px; align-items:center;">
+        <label style="font-size:11.5px; font-weight:700; color:var(--gris-700);">Año</label>
+        <select id="yearSelect"></select>
+        <button class="btn btn-ghost btn-sm" id="btnNuevoAnio">+ Año</button>
+        <button class="btn btn-ghost btn-sm" id="btnRecargar" title="Volver a leer todo desde Google Sheets">&#8635; Recargar</button>
+      </div>
+    </div>
+
+    <div class="banner" id="seedBanner" style="display:none;">
+      <p><b>Todavía no hay perfiles cargados.</b> Tengo listos los perfiles del Área Comercial Rev. 00 (Gerente Comercial, Representante Comercial y Especialista en Soluciones Técnicas) y la estructura del organigrama (Gerencia General y áreas en borrador). Un clic los sube y el organigrama se arma solo.</p>
+      <button class="btn btn-primary" id="btnSeed">Cargar perfiles iniciales</button>
+    </div>
+    <div class="banner" id="nominaBanner" style="display:none;">
+      <p><b>Falta la nómina.</b> Descargá la plantilla, completala en Excel y subila: cada persona queda asignada a su perfil y aparece en el organigrama nominal.</p>
+      <div style="display:flex;gap:8px;"><button class="btn btn-ghost" onclick="descargarPlantilla()">&#11015; Plantilla Excel</button><button class="btn btn-primary" onclick="abrirImport()">&#11014; Subir nómina</button></div>
+    </div>
+
+    <!-- RESUMEN -->
+    <div class="tab-content" id="tab-resumen">
+      <div class="cards" id="resumenCards"></div>
+      <div class="chart-grid tres">
+        <div class="panel"><div class="panel-title">Personal activo por área</div><div class="chart-box"><canvas id="chartArea"></canvas></div></div>
+        <div class="panel"><div class="panel-title">Estado de inducción</div><div class="chart-box"><canvas id="chartInduccion"></canvas></div></div>
+        <div class="panel"><div class="panel-title">Eficacia de capacitaciones (año)</div><div class="chart-box"><canvas id="chartEficacia"></canvas></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Cobertura de puestos</div>
+        <div class="table-wrap"><table><thead><tr><th>Puesto</th><th>Área</th><th>Ocupantes</th><th>Competencias validadas</th></tr></thead><tbody id="coberturaBody"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- NÓMINA -->
+    <div class="tab-content" id="tab-nomina" style="display:none;">
+      <div class="panel">
+        <div class="toolbar">
+          <div class="filters">
+            <label>Buscar</label><input id="fBuscar" placeholder="Nombre, legajo o DNI" style="width:200px">
+            <label>Área</label><select id="fArea"><option value="">Todas</option></select>
+            <label>Estado</label><select id="filterEstadoPersonal"><option value="Activo">Activo</option><option value="">Todos</option><option>Baja</option></select>
+            <label>Inducción</label><select id="filterInduccion"><option value="">Todas</option><option>Pendiente</option><option>Vencida</option><option>Completa</option><option>No aplica</option></select>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-ghost" onclick="descargarPlantilla()">&#11015; Plantilla Excel</button>
+            <button class="btn btn-ghost" onclick="exportarNomina()">&#11015; Exportar nómina</button>
+            <button class="btn btn-navy" onclick="abrirImport()">&#11014; Subir nómina</button>
+            <button class="btn btn-primary" id="btnAltaPersonal">+ Alta de empleado</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Legajo</th><th>Apellido y nombre</th><th>DNI</th><th>Puesto</th><th>Área</th><th>Ingreso</th><th>Antigüedad</th><th>Estado</th><th>Inducción</th><th></th></tr></thead>
+            <tbody id="personalTableBody"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="personalEmpty" style="display:none;"><div class="empty-icon">&#128100;</div>Sin registros. Subí la nómina desde la plantilla Excel o cargá altas una por una.</div>
+      </div>
+    </div>
+
+    <!-- PERFILES -->
+    <div class="tab-content" id="tab-perfiles" style="display:none;">
+      <div class="panel">
+        <div class="toolbar">
+          <div class="filters">
+            <label>Estado</label>
+            <select id="filterEstadoPerfil"><option value="">Vigentes y borradores</option><option value="Activo">Vigente</option><option>Borrador</option><option value="Baja">Baja</option></select>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-ghost" onclick="descargarTodosPDF()">&#128424; PDF de todos los perfiles</button>
+            <button class="btn btn-primary" id="btnNuevoPerfil">+ Nuevo perfil de puesto</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Puesto</th><th>Área / Sector</th><th>Reporta a</th><th>Dotación</th><th>Ocupante/s</th><th>Revisión</th><th>Estado</th><th></th></tr></thead>
+            <tbody id="perfilesTableBody"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="perfilesEmpty" style="display:none;"><div class="empty-icon">&#128203;</div>Sin perfiles cargados todavía.</div>
+      </div>
+    </div>
+
+    <!-- ORGANIGRAMA -->
+    <div class="tab-content" id="tab-organigrama" style="display:none;">
+      <div class="panel">
+        <div class="toolbar">
+          <div class="filters">
+            <div class="seg"><button id="orgModoF" class="active" onclick="setOrgModo('funcional')">Funcional</button><button id="orgModoN" onclick="setOrgModo('nominal')">Nominal</button></div>
+            <span class="hint" id="orgNota">Se arma solo con el campo "Reporta a" de cada perfil. Caja punteada = perfil en borrador. Doble clic para editar.</span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-ghost" onclick="exportOrgSVG()">&#11015; SVG</button>
+            <button class="btn btn-primary" onclick="imprimirOrganigrama()">&#128424; Imprimir / PDF</button>
+          </div>
+        </div>
+        <div class="org-wrap"><svg id="orgSVG" xmlns="http://www.w3.org/2000/svg" width="100%" style="min-width:900px;display:block"><g id="orgContent"></g></svg></div>
+        <div id="orgSinPuesto"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Dependencias</div>
+        <div class="hint" style="margin-bottom:10px">Cambiá a quién reporta cada puesto y el organigrama se redibuja. Cada cambio sube la revisión del perfil.</div>
+        <div class="table-wrap"><table><thead><tr><th>Puesto</th><th>Reporta a</th><th>Área</th><th>Ocupantes</th><th></th></tr></thead><tbody id="orgTbody"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- CAPACITACIONES -->
+    <div class="tab-content" id="tab-capacitaciones" style="display:none;">
+      <div class="panel">
+        <div class="toolbar">
+          <div class="filters">
+            <label>Objetivo</label><select id="filterObjetivo"><option value="">Todos</option></select>
+            <label>Estado</label><select id="filterEstadoCap"><option value="">Todos</option><option>Programada</option><option>Realizada</option><option>Reprogramada</option></select>
+          </div>
+          <button class="btn btn-primary" id="btnNuevaCap">+ Nueva capacitación</button>
+        </div>
+        <div class="hint" style="margin-bottom:10px;">Hacé clic en una capacitación para ver / cargar los asistentes y la eficacia individual de cada uno.</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Actividad</th><th>Objetivo</th><th>Responsable</th><th>Estado</th><th>Asistentes</th><th></th></tr></thead>
+            <tbody id="capTableBody"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="capEmpty" style="display:none;"><div class="empty-icon">&#127891;</div>Sin capacitaciones cargadas para este año.</div>
+      </div>
+    </div>
+
+    <!-- DESEMPEÑO -->
+    <div class="tab-content" id="tab-desempeno" style="display:none;">
+      <div class="panel">
+        <div class="toolbar">
+          <div class="hint">Evaluación anual de desempeño — año seleccionado arriba.</div>
+          <button class="btn btn-primary" id="btnNuevaEval">+ Nueva evaluación</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Personal</th><th>Puesto</th><th>Puntaje</th><th>Promedio</th><th>Resultado</th><th>Evaluador</th><th>Fecha</th><th></th></tr></thead>
+            <tbody id="evalTableBody"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="evalEmpty" style="display:none;"><div class="empty-icon">&#11088;</div>Sin evaluaciones de desempeño cargadas para este año.</div>
+      </div>
+    </div>
+
+    <!-- FICHA -->
+    <div class="tab-content" id="tab-ficha" style="display:none;">
+      <div class="panel">
+        <div class="filters" style="margin-bottom:14px;">
+          <label>Empleado</label>
+          <select id="fichaSelect" style="min-width:300px;"></select>
+        </div>
+        <div id="fichaContent"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EMPLEADO -->
+<div class="overlay" id="personalOverlay">
+  <div class="modal">
+    <div class="modal-head"><h3 id="personalModalTitle">Alta de empleado</h3><button class="modal-close" data-close="personalOverlay">&times;</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="pId">
+      <div class="form-row tres">
+        <div class="form-group"><label>Legajo</label><input type="text" id="pLegajo"></div>
+        <div class="form-group"><label>Apellido</label><input type="text" id="pApellido"></div>
+        <div class="form-group"><label>Nombre</label><input type="text" id="pNombre"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>DNI</label><input type="text" id="pDni"></div>
+        <div class="form-group"><label>Puesto</label><select id="pPuesto"></select></div>
+      </div>
+      <div class="form-row full"><div class="form-group"><label>Puestos adicionales (si la persona ocupa más de un puesto)</label><div id="pAdic" style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px"></div></div></div>
+      <div class="form-row">
+        <div class="form-group"><label>Teléfono</label><input type="text" id="pTel"></div>
+        <div class="form-group"><label>Email</label><input type="text" id="pEmail"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Fecha de ingreso</label><input type="date" id="pFechaIngreso"></div>
+        <div class="form-group"><label>Plazo de evaluación de inducción</label>
+          <select id="pPlazo"><option value="90">90 días</option><option value="180">180 días</option></select>
+        </div>
+      </div>
+      <div class="form-row full"><div class="form-group"><label>Observaciones</label><textarea id="pObs" rows="2"></textarea></div></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" data-close="personalOverlay">Cancelar</button><button class="btn btn-primary" id="pGuardar">Guardar</button></div>
+  </div>
+</div>
+
+<!-- MODAL IMPORTAR NÓMINA -->
+<div class="overlay" id="importOverlay">
+  <div class="modal wide">
+    <div class="modal-head"><h3>Subir nómina desde Excel</h3><button class="modal-close" data-close="importOverlay">&times;</button></div>
+    <div class="modal-body">
+      <div class="hint" style="margin-bottom:10px">Usá la <span class="link" onclick="descargarPlantilla()">plantilla de nómina</span> (columnas: <b>Legajo · Apellido · Nombre · DNI · Puesto · Puesto adicional · Fecha de ingreso · Teléfono · Email · Observaciones</b>). El puesto tiene que coincidir con un perfil; si no coincide, la persona entra "sin puesto" y lo asignás después. Las personas que ya existen (mismo DNI o legajo) se actualizan, no se duplican.</div>
+      <div class="drop" id="dropZone">&#128196; Arrastrá el archivo Excel acá o <span class="link">hacé clic para elegirlo</span><input type="file" id="fileNomina" accept=".xlsx,.xls,.csv" style="display:none"></div>
+      <details style="margin-bottom:12px"><summary class="hint" style="cursor:pointer">…o pegá las filas copiadas desde Excel</summary>
+        <textarea id="importTexto" rows="6" style="width:100%;margin-top:8px;font-family:monospace;font-size:12px" placeholder="001	Pérez	Juan	30111222	Personal de Ventas	15/03/2022"></textarea>
+        <button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="previsualizarPegado()">Previsualizar</button>
+      </details>
+      <div id="importPreview"></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" data-close="importOverlay">Cancelar</button><button class="btn btn-primary" id="btnConfirmImport" disabled>Importar</button></div>
+  </div>
+</div>
+
+<!-- MODAL PERFIL -->
+<div class="overlay" id="perfilOverlay">
+  <div class="modal wide">
+    <div class="modal-head"><h3 id="perfilModalTitle">Nuevo perfil de puesto</h3><button class="modal-close" data-close="perfilOverlay">&times;</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="pfId">
+      <div class="form-row">
+        <div class="form-group"><label>Puesto</label><input type="text" id="pfPuesto"></div>
+        <div class="form-group"><label>Área / Sector</label><input type="text" id="pfArea" list="listaAreas"><datalist id="listaAreas"></datalist></div>
+      </div>
+      <div class="form-row tres">
+        <div class="form-group"><label>Reporta a (arma el organigrama)</label><select id="pfDepende"></select></div>
+        <div class="form-group"><label>Dotación</label><input type="text" id="pfDotacion" placeholder="Ej: 1"></div>
+        <div class="form-group"><label>Estado</label><select id="pfEstado"><option value="Activo">Vigente</option><option>Borrador</option></select></div>
+      </div>
+      <div class="hint" style="margin:-4px 0 12px">"Personal a cargo" se completa solo con los puestos que reportan a este.</div>
+      <div class="form-row full"><div class="form-group"><label>Resumen del puesto</label><textarea id="pfResumen" rows="3"></textarea></div></div>
+      <div class="form-row full"><div class="form-group"><label>Responsabilidades y deberes (una por renglón)</label><textarea id="pfResp" rows="7"></textarea></div></div>
+      <div class="form-row full"><div class="form-group"><label>Responsabilidades ISO 9001 (Calidad) (una por renglón)</label><textarea id="pfIso" rows="5"></textarea></div></div>
+      <div class="form-row full"><div class="form-group"><label>Requisitos del puesto</label><textarea id="pfReq" rows="2"></textarea></div></div>
+      <div class="form-row">
+        <div class="form-group"><label>Educación</label><textarea id="pfEdu" rows="2"></textarea></div>
+        <div class="form-group"><label>Experiencia</label><textarea id="pfExp" rows="2"></textarea></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Habilidades y conocimientos (una por renglón)</label><textarea id="pfHab" rows="6"></textarea></div>
+        <div class="form-group"><label>Competencias (una por renglón)</label><textarea id="pfComp" rows="6"></textarea></div>
+      </div>
+      <div class="form-row full"><div class="form-group"><label>Equipos / herramientas que utiliza</label><textarea id="pfEq" rows="2"></textarea></div></div>
+      <div class="form-row full"><div class="form-group"><label>Documentos y registros que maneja</label><textarea id="pfDoc" rows="2"></textarea></div></div>
+      <div class="form-row full"><div class="form-group"><label>Indicadores de desempeño (uno por renglón)</label><textarea id="pfInd" rows="4"></textarea></div></div>
+      <div class="form-row full"><div class="form-group"><label>Condiciones de trabajo</label><textarea id="pfCond" rows="2"></textarea></div></div>
+      <div class="form-row full"><div class="form-group"><label>Procedimientos internos que debe conocer (uno por renglón)</label><textarea id="pfProc" rows="5"></textarea></div></div>
+      <div class="form-row full" id="pfMotivoWrap"><div class="form-group"><label>Descripción del cambio (control de cambios)</label><input type="text" id="pfMotivo" placeholder="Si lo dejás vacío se registra qué campos cambiaron"></div></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" data-close="perfilOverlay">Cancelar</button><button class="btn btn-primary" id="pfGuardar">Guardar</button></div>
+  </div>
+</div>
+
+<!-- MODAL CAPACITACIÓN -->
+<div class="overlay" id="capOverlay">
+  <div class="modal">
+    <div class="modal-head"><h3>Nueva capacitación</h3><button class="modal-close" data-close="capOverlay">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-row full"><div class="form-group"><label>Actividad de capacitación</label><input type="text" id="capActividad"></div></div>
+      <div class="form-row">
+        <div class="form-group"><label>Objetivo</label>
+          <select id="capObjetivo">
+            <option>Nuevos conocimientos</option><option>Concientización</option><option>Actualizar conocimientos existentes</option><option>Actualizar y/o reforzar conocimientos del SGC</option><option>Inducción</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Responsable</label><input type="text" id="capResponsable"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Mes programado</label>
+          <select id="capMes"><option>Enero</option><option>Febrero</option><option>Marzo</option><option>Abril</option><option>Mayo</option><option>Junio</option><option>Julio</option><option>Agosto</option><option>Septiembre</option><option>Octubre</option><option>Noviembre</option><option>Diciembre</option></select>
+        </div>
+        <div class="form-group"><label>Estado</label><select id="capEstado"><option>Programada</option><option>Realizada</option></select></div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" data-close="capOverlay">Cancelar</button><button class="btn btn-primary" id="capGuardar">Guardar</button></div>
+  </div>
+</div>
+
+<!-- MODAL ASISTENTE -->
+<div class="overlay" id="asisOverlay">
+  <div class="modal">
+    <div class="modal-head"><h3 id="asisModalTitle">Agregar asistente</h3><button class="modal-close" data-close="asisOverlay">&times;</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="asisId"><input type="hidden" id="asisCapId">
+      <div class="form-row">
+        <div class="form-group"><label>Personal</label><select id="asisPersonal"></select></div>
+        <div class="form-group"><label>Asistencia</label><select id="asisAsistencia"><option>SI</option><option>NO</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Fecha</label><input type="date" id="asisFecha"></div>
+        <div class="form-group"><label>Responsable de evaluar eficacia</label><input type="text" id="asisEfResp"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Método de evaluación de eficacia</label>
+          <select id="asisEfMetodo"><option>Seguimiento en el puesto de trabajo (jefe o superior)</option><option>Seguimiento de evolución de indicadores</option><option>Evaluación de desempeño del colaborador</option><option>Cuestionario</option><option>Muestreo</option><option>Auditoría interna</option><option>Visual</option><option>Otro</option></select>
+        </div>
+        <div class="form-group"><label>Resultado (¿se logró el objetivo?)</label><select id="asisEfResultado"><option value="">Pendiente</option><option value="SI">SI</option><option value="NO">NO</option></select></div>
+      </div>
+      <div class="form-row full"><div class="form-group"><label>Observaciones / conclusiones</label><textarea id="asisEfObs" rows="2"></textarea></div></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" data-close="asisOverlay">Cancelar</button><button class="btn btn-primary" id="asisGuardar">Guardar</button></div>
+  </div>
+</div>
+
+<!-- MODAL EVALUACIÓN -->
+<div class="overlay" id="evalOverlay">
+  <div class="modal wide">
+    <div class="modal-head"><h3 id="evalModalTitle">Nueva evaluación de desempeño</h3><button class="modal-close" data-close="evalOverlay">&times;</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="evId">
+      <div class="form-row">
+        <div class="form-group"><label>Personal</label><select id="evPersonal"></select></div>
+        <div class="form-group"><label>Fecha de evaluación</label><input type="date" id="evFecha"></div>
+      </div>
+      <div class="form-row full"><div class="form-group"><label>Evaluador</label><input type="text" id="evEvaluador" value="Dirección"></div></div>
+      <div id="evCriteriosWrap"></div>
+      <div class="form-row" style="margin-top:14px;">
+        <div class="form-group"><label>Puntaje total</label><input type="text" id="evTotal" readonly style="font-weight:800;"></div>
+        <div class="form-group"><label>Promedio / Resultado</label><input type="text" id="evResultado" readonly style="font-weight:800;"></div>
+      </div>
+      <div class="form-row full"><div class="form-group"><label>Observaciones</label><textarea id="evObs" rows="2"></textarea></div></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" data-close="evalOverlay">Cancelar</button><button class="btn btn-primary" id="evGuardar">Guardar</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════
+//  CONFIGURACIÓN — pegá acá la URL de la implementación de Apps Script.
+//  Si queda vacía, el tablero funciona igual guardando en este navegador.
+// ═══════════════════════════════════════════════════════════════════════
+const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbwfrTi1PFRXXpsvY67c1_tAj_bx8gjpFPauowFAKz1cde6Iz4n7pQEjl4rxP-mWB6aPVg/exec";
+
+const EMPRESA = 'MILLENNIUM', RAZON = 'MILLENNIUM ARGENTINA S.R.L.';
+const FORM_PERFIL = {codigo:'A asignar', rev:'00', titulo:'PERFIL DE PUESTO'};   // código según Lista Maestra
+const FORM_FICHA  = {codigo:'A asignar', rev:'00', titulo:'FICHA DE EMPLEADO'};
+const LOGO_DATAURL = 'data:image/png;base64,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';
+const LOGO_SVG = LOGO_DATAURL;
+const LOGO_RATIO = 1130/330;
+
+const H_PERSONAL = ["id","legajo","apellido","nombre","dni","puesto","puestos_adicionales","telefono","email","estado","fecha_ingreso","fecha_baja","motivo_baja","plazo_induccion_dias","estado_induccion","fecha_eval_induccion","resultado_induccion","obs","comp_eval"];
+const H_PERFILES = ["id","puesto","area","depende_de","dotacion","resumen","responsabilidades","resp_iso","requisitos","educacion","experiencia","habilidades","competencias","equipos","documentos","indicadores","condiciones","procedimientos","estado","version","fecha_version","historial"];
+const H_HIST = ["id","fecha","tipo","entidad","detalle"];
+const H_CAP = ["id","anio","actividad","objetivo","responsable","estado","mes_programado","motivo_reprogramacion"];
+const H_DET = ["id","cap_id","anio","personal_id","personal","asistencia","fecha","ef_responsable","ef_metodo","ef_fecha","ef_resultado","ef_obs"];
+const H_EVAL = ["id","anio","personal_id","personal","puntaje_total","promedio","resultado","evaluador","fecha","observaciones","criterios"];
+
+const SEED_PERFILES = [{"id": "pf1", "puesto": "Gerente Comercial", "area": "Gerencia Comercial", "depende_de": "Gerencia General", "dotacion": "1", "resumen": "Lidera el desarrollo comercial de Millennium mediante la generación de nuevos negocios, el fortalecimiento de relaciones de largo plazo y la creación de soluciones de alto valor agregado, asegurando un crecimiento rentable, sostenible y alineado con la estrategia de la empresa. Es responsable no solo de comercializar productos y servicios existentes, sino también de identificar oportunidades, desarrollar nuevas unidades de servicio y transformar el conocimiento técnico de Millennium en propuestas de valor para el mercado.", "responsabilidades": "1. Liderazgo y gestión estratégica: definir la estrategia comercial anual, establecer los objetivos comerciales, desarrollar nuevos mercados y liderar el presupuesto comercial.\n2. Desarrollo de negocios: identificar nuevas oportunidades, diseñar nuevos servicios, desarrollar alianzas estratégicas y analizar tendencias del mercado.\n3. Gestión comercial: supervisar la cartera de clientes, definir prioridades comerciales, validar propuestas estratégicas y acompañar las negociaciones de alto impacto.\n4. Gestión de clientes: fortalecer relaciones estratégicas, asegurar altos niveles de satisfacción y gestionar los clientes clave (Key Accounts).\n5. Coordinación transversal: articular de forma permanente con Gerencia General, Servicio Técnico, Laboratorio, Administración y Finanzas y RRHH.\n6. Desarrollo del equipo: liderar a los Representantes Comerciales y al Representante de Servicios de Asesoramiento, desarrollar sus competencias comerciales y evaluar su desempeño.\n7. Gestión de indicadores: analizar los KPIs, desarrollar tableros comerciales y tomar decisiones basadas en datos.\n8. Conducir las rutinas de coordinación del área: Reunión Comercial Operativa (semanal), Reunión de Planificación Comercial y Operativa (semanal), Reunión Comercial–Finanzas (semanal), Revisión de Indicadores Comerciales (mensual) y Revisión Estratégica Comercial con Gerencia General (trimestral).", "resp_iso": "En el marco del Sistema de Gestión de la Calidad conforme a ISO 9001 (versión vigente), este puesto tiene las siguientes responsabilidades:\n• Asegurar que el proceso comercial determine, revise y comunique los requisitos del cliente (alcance, plazos, condiciones) antes de comprometer una propuesta, y que los cambios se gestionen y se informen a las áreas involucradas.\n• Definir los objetivos de calidad del área comercial, hacer su seguimiento y aportar los resultados a la Revisión por la Dirección.\n• Asegurar el seguimiento de la satisfacción del cliente y el tratamiento de los reclamos de los clientes clave.\n• Considerar los riesgos y oportunidades comerciales (mercado, competencia, clientes críticos, nuevas líneas de negocio) y aportar a la matriz de contexto, partes interesadas y riesgos.\n• Detectar necesidades de capacitación del equipo comercial, evaluar su desempeño y comunicar las brechas de competencia a RRHH.\n• Asegurar que el personal a cargo conozca la Política de Calidad, los objetivos del área y su contribución a la eficacia del SGC.", "requisitos": "Propuesta: carnet de conducir vigente y disponibilidad para viajar a clientes y faenas dentro y fuera de la provincia.", "educacion": "Propuesta: título universitario en Ingeniería, Administración, Comercialización o carrera afín.", "experiencia": "Propuesta: mínimo 5 años en dirección o gestión comercial B2B en sectores industrial, minero, oil & gas o de servicios técnicos.", "habilidades": "• Dirección comercial.\n• Negociación estratégica.\n• Desarrollo de negocios.\n• Venta consultiva B2B.\n• Gestión financiera básica.\n• CRM.\n• Inteligencia comercial.\n• Planificación estratégica.\n• Gestión de indicadores.", "competencias": "• Liderazgo.\n• Visión estratégica.\n• Comunicación.\n• Negociación.\n• Pensamiento sistémico.\n• Influencia.\n• Toma de decisiones.\n• Orientación a resultados.\n• Desarrollo de personas.", "equipos": "PC / notebook, teléfono móvil, CRM, paquete de oficina, tableros comerciales, vehículo para visitas (si corresponde).", "documentos": "Presupuesto y plan comercial anual · objetivos comerciales · tablero de indicadores comerciales · CRM (cartera, oportunidades, pipeline) · propuestas estratégicas validadas · minutas de las rutinas comerciales · evaluaciones de desempeño del equipo.", "indicadores": "• Propuesta: cumplimiento del objetivo de ventas (%)\n• Margen comercial\n• Clientes nuevos\n• Conversión de oportunidades (%)\n• Satisfacción del cliente / Key Accounts\n• Ingresos por nuevos servicios (tickets, bolsa de horas, contratos, auditorías, capacitaciones)", "condiciones": "Trabajo en oficina con visitas periódicas a clientes, proveedores y faenas; viajes dentro y fuera de la provincia según la estrategia comercial.", "procedimientos": "Cumplir con lo establecido en los siguientes documentos del SGC (códigos según Lista Maestra de Documentos):\n• Política de Calidad\n• Mapa de Procesos\n• Matriz de Contexto, Partes Interesadas y Riesgos\n• Procedimiento Comercial (revisión de requisitos y cotizaciones)\n• Procedimiento de Satisfacción del Cliente y Reclamos\n• Procedimiento de No Conformidades y Acciones Correctivas\n• Revisión por la Dirección", "estado": "Activo", "version": "0", "fecha_version": "2026-10-20", "historial": "[{\"v\": 0, \"fecha\": \"2026-10-20\", \"cambios\": \"Emisión original. Se incorporan las responsabilidades ISO 9001 y los requisitos del puesto.\"}]"}, {"id": "pf2", "puesto": "Representante Comercial", "area": "Gerencia Comercial", "depende_de": "Gerente Comercial", "dotacion": "Definir cantidad de representantes y regiones asignadas.", "resumen": "Desarrolla comercialmente la región asignada mediante la prospección y captación de nuevos clientes, la gestión y fidelización de la cartera existente y la identificación de nuevas oportunidades de negocio, comercializando servicios, repuestos y soluciones industriales de Millennium con un enfoque de venta consultiva. Representa a Millennium en su zona, comprende las necesidades de los clientes y articula con las áreas técnicas y administrativas para desarrollar soluciones que generen valor para el cliente y resultados comerciales sostenibles para la empresa.", "responsabilidades": "1. Desarrollo de mercado: prospectar y captar nuevos clientes en los mercados industrial, minero, pesquero y de servicios técnicos; identificar proyectos y oportunidades; realizar visitas comerciales periódicas dentro y fuera de la provincia y representar a Millennium en las localidades, empresas y ámbitos asignados.\n2. Gestión de cartera: administrar y desarrollar la cartera asignada, mantener contacto periódico, identificar necesidades actuales y futuras, fidelizar clientes y detectar oportunidades de venta cruzada y recurrencia.\n3. Venta consultiva: comprender la operación y las necesidades del cliente, relevar requerimientos, identificar problemas y oportunidades y articular con los especialistas de Millennium para transformarlos en soluciones comerciales.\n4. Gestión de oportunidades y cotizaciones: elaborar y/o coordinar cotizaciones, realizar la revisión comercial, presentar propuestas y hacer su seguimiento hasta obtener una definición.\n5. Negociación y cierre: negociar alcance, precios, plazos y condiciones dentro de los parámetros establecidos, gestionar objeciones, procurar el cierre y acompañar la obtención de la orden de compra.\n6. Coordinación interna: articular con Servicio Técnico, Especialista en Soluciones Técnicas, Planificación Comercial, Laboratorio, Logística, Compras y Administración/Finanzas para garantizar la viabilidad y calidad de las soluciones comprometidas.\n7. Seguimiento comercial: acompañar al cliente durante la ejecución, informarle cambios o desvíos relevantes y hacer seguimiento posventa para conocer su satisfacción, nuevas necesidades y futuras oportunidades.\n8. Gestión de información: registrar clientes, oportunidades, cotizaciones, contactos, próximos pasos y resultados en el CRM, y aportar información de mercado, competencia y necesidades de los clientes.\n9. Gestión por resultados: cumplir los objetivos comerciales, gestionar su pipeline y participar de las rutinas de seguimiento de la Gerencia Comercial (Reunión Comercial Operativa semanal, Revisión Técnico-Comercial de Cotizaciones según demanda, Revisión de Indicadores mensual y reunión semanal con el Especialista).", "resp_iso": "En el marco del Sistema de Gestión de la Calidad conforme a ISO 9001 (versión vigente), este puesto tiene las siguientes responsabilidades:\n• Relevar y documentar los requisitos del cliente (alcance, especificaciones, plazos, condiciones) y asegurar que toda cotización pase por la Revisión Técnico-Comercial antes de enviarse.\n• Confirmar con el cliente los requisitos de la orden de compra y comunicar a las áreas involucradas cualquier cambio acordado.\n• Mantener informado al cliente durante la ejecución y registrar su satisfacción en el seguimiento posventa.\n• Conocer y aplicar la Política de Calidad y los objetivos de calidad del área comercial.\n• Completar en tiempo y forma los registros a su cargo (CRM, cotizaciones, seguimiento), con información veraz y actualizada.\n• Informar todo reclamo, queja o no conformidad detectada con un cliente y participar del análisis de causas y de las acciones correctivas.\n• Participar de las capacitaciones y colaborar en las auditorías internas y externas del SGC.", "requisitos": "• Experiencia comprobable en ventas de servicios, repuestos o productos industriales.\n• Se valorará experiencia y conocimiento de los sectores industrial, pesquero, oil & gas y/o minería y servicios técnicos.\n• Manejo de herramientas informáticas y sistemas de gestión comercial.\n• Carnet de conducir vigente y disponibilidad para realizar viajes y visitas comerciales dentro y fuera de la provincia.", "educacion": "Propuesta: secundario completo; se valora formación técnica o terciaria/universitaria en áreas comerciales o técnicas.", "experiencia": "Experiencia comprobable en ventas de servicios, repuestos o productos industriales (ver Requisitos del Puesto). Definir años mínimos.", "habilidades": "• Venta consultiva B2B.\n• Negociación comercial.\n• Gestión de cartera.\n• Prospección.\n• Elaboración y seguimiento de propuestas.\n• CRM.\n• Herramientas informáticas.\n• Planificación comercial.\n• Interpretación técnica básica de productos, repuestos y servicios industriales.\n• Conocimiento del mercado industrial, minero, pesquero y de servicios técnicos.\n• Análisis de indicadores comerciales.", "competencias": "• Orientación a resultados.\n• Comunicación efectiva y escucha activa.\n• Negociación y capacidad para generar relaciones de confianza.\n• Planificación y organización.\n• Autonomía, proactividad, perseverancia y adaptabilidad.\n• Orientación al cliente.", "equipos": "Notebook, teléfono móvil, CRM, paquete de oficina, vehículo para visitas comerciales.", "documentos": "CRM (clientes, oportunidades, contactos, próximos pasos y resultados) · cotizaciones y propuestas · registro de revisión técnico-comercial de cotizaciones · órdenes de compra · seguimiento posventa / satisfacción del cliente · reclamos de clientes.", "indicadores": "• Crecimiento de la cartera activa\n• Clientes nuevos\n• Cumplimiento de objetivos de venta y margen\n• Desarrollo del pipeline\n• Conversión de oportunidades\n• Fidelización, recurrencia y venta cruzada\n• Calidad de la información comercial (CRM)\n• Oportunidades generadas para todas las líneas de negocio (incluye servicios técnicos especializados y asesoramiento)", "condiciones": "Trabajo mayormente en campo, con visitas a clientes y faenas en la región asignada; viajes frecuentes dentro y fuera de la provincia.", "procedimientos": "Cumplir con lo establecido en los siguientes documentos del SGC (códigos según Lista Maestra de Documentos):\n• Política de Calidad\n• Procedimiento Comercial (revisión de requisitos y cotizaciones)\n• Procedimiento de Satisfacción del Cliente y Reclamos\n• Procedimiento de No Conformidades y Acciones Correctivas", "estado": "Activo", "version": "0", "fecha_version": "2026-10-20", "historial": "[{\"v\": 0, \"fecha\": \"2026-10-20\", \"cambios\": \"Emisión original. Se incorporan las responsabilidades ISO 9001 y los requisitos del puesto.\"}]"}, {"id": "pf3", "puesto": "Especialista en Soluciones Técnicas", "area": "Gerencia Comercial", "depende_de": "Gerente Comercial", "dotacion": "Confirmar (se propone 1).", "resumen": "Transforma el conocimiento técnico de Millennium en servicios comercializables, acompañando técnicamente a los clientes durante el ciclo de vida de sus equipos, generando nuevas oportunidades comerciales y fortaleciendo la relación de largo plazo. Su objetivo es que ningún cliente quede sin respuesta y que toda consulta termine en una oportunidad comercial.", "responsabilidades": "1. Soporte técnico-comercial: realizar diagnósticos, interpretar fallas y resultados y emitir recomendaciones técnicas al cliente.\n2. Gestión de consultas: registrar, priorizar, responder y documentar las consultas técnicas de los clientes.\n3. Comercialización de servicios: vender tickets de soporte, bolsas de horas, contratos, auditorías y capacitaciones.\n4. Inteligencia comercial: detectar oportunidades durante la atención técnica y derivarlas al Representante Comercial correspondiente.\n5. Participar de la Revisión Técnico-Comercial de Cotizaciones validando el alcance técnico, horas hombre, repuestos e insumos, plazos y riesgos técnicos.\n6. Mantener actualizada la base de conocimiento técnico (casos, fallas, soluciones).\n7. Participar de las rutinas de coordinación: reunión semanal con el Gerente Comercial, reunión semanal con los Representantes, Reunión Comercial Operativa (semanal) y Revisión de Indicadores (mensual).", "resp_iso": "En el marco del Sistema de Gestión de la Calidad conforme a ISO 9001 (versión vigente), este puesto tiene las siguientes responsabilidades:\n• Asegurar que las recomendaciones y el alcance técnico de las propuestas sean correctos y viables antes de comprometerlos con el cliente.\n• Registrar y dar trazabilidad a todas las consultas técnicas, desde el ingreso hasta su cierre.\n• Identificar casos críticos o fallas recurrentes y reportarlos para su tratamiento como no conformidad u oportunidad de mejora.\n• Aportar lecciones aprendidas a la base de conocimiento como conocimiento de la organización.\n• Conocer y aplicar la Política de Calidad y los objetivos de calidad del área comercial.\n• Completar en tiempo y forma los registros a su cargo (CRM, cotizaciones, seguimiento), con información veraz y actualizada.\n• Informar todo reclamo, queja o no conformidad detectada con un cliente y participar del análisis de causas y de las acciones correctivas.\n• Participar de las capacitaciones y colaborar en las auditorías internas y externas del SGC.", "requisitos": "Propuesta: carnet de conducir vigente y disponibilidad para visitas técnicas a clientes y faenas.", "educacion": "Propuesta: título técnico o de ingeniería (mecánica, electromecánica o afín).", "experiencia": "Propuesta: experiencia en mantenimiento, diagnóstico y análisis de equipos industriales / mineros (preferentemente línea EPIROC) y en laboratorio.", "habilidades": "• Conocimiento profundo de equipos.\n• Interpretación de fallas.\n• Laboratorio.\n• Mantenimiento.\n• Análisis.\n• Comunicación técnica.", "competencias": "• Paciencia.\n• Didáctica.\n• Escucha.\n• Orientación al cliente.\n• Resolución de problemas.\n• Comunicación.", "equipos": "Notebook, teléfono móvil, CRM / registro de consultas, documentación técnica de equipos, informes de laboratorio.", "documentos": "Registro de consultas técnicas · diagnósticos y recomendaciones · servicios vendidos (tickets, bolsas de horas, contratos, auditorías, capacitaciones) · oportunidades derivadas al comercial · base de conocimiento · revisión técnico-comercial de cotizaciones.", "indicadores": "• Propuesta: consultas respondidas en plazo (%)\n• Consultas convertidas en oportunidad comercial (%)\n• Servicios vendidos (tickets, bolsas de horas, contratos, auditorías, capacitaciones)\n• Casos críticos resueltos", "condiciones": "Trabajo en oficina / laboratorio con atención remota a clientes y visitas técnicas a faenas cuando se requiera.", "procedimientos": "Cumplir con lo establecido en los siguientes documentos del SGC (códigos según Lista Maestra de Documentos):\n• Política de Calidad\n• Procedimiento Comercial (revisión de requisitos y cotizaciones)\n• Procedimiento de Servicio Técnico\n• Procedimiento de Laboratorio\n• Procedimiento de No Conformidades y Acciones Correctivas", "estado": "Activo", "version": "0", "fecha_version": "2026-10-20", "historial": "[{\"v\": 0, \"fecha\": \"2026-10-20\", \"cambios\": \"Emisión original. Se incorporan las responsabilidades ISO 9001 y los requisitos del puesto.\"}]"}, {"id": "pb1", "puesto": "Gerencia General", "area": "Gerencia General", "depende_de": "", "dotacion": "1", "estado": "Borrador", "version": "0", "fecha_version": "2026-11-18", "historial": "[{\"v\": 0, \"fecha\": \"2026-11-18\", \"cambios\": \"Puesto/área tomado del Organigrama Área Comercial Rev. 00 — perfil a completar.\"}]"}, {"id": "pb2", "puesto": "Representante de Servicios de Asesoramiento", "area": "Gerencia Comercial", "depende_de": "Gerente Comercial", "dotacion": "", "estado": "Borrador", "version": "0", "fecha_version": "2026-11-18", "historial": "[{\"v\": 0, \"fecha\": \"2026-11-18\", \"cambios\": \"Puesto/área tomado del Organigrama Área Comercial Rev. 00 — perfil a completar.\"}]"}, {"id": "pb3", "puesto": "Planificador Comercial", "area": "Gerencia Comercial", "depende_de": "Gerente Comercial", "dotacion": "Dependencia a confirmar", "estado": "Borrador", "version": "0", "fecha_version": "2026-11-18", "historial": "[{\"v\": 0, \"fecha\": \"2026-11-18\", \"cambios\": \"Puesto/área tomado del Organigrama Área Comercial Rev. 00 — perfil a completar.\"}]"}, {"id": "pb4", "puesto": "Servicio Técnico / Taller", "area": "Servicio Técnico / Taller", "depende_de": "Gerencia General", "dotacion": "", "estado": "Borrador", "version": "0", "fecha_version": "2026-11-18", "historial": "[{\"v\": 0, \"fecha\": \"2026-11-18\", \"cambios\": \"Puesto/área tomado del Organigrama Área Comercial Rev. 00 — perfil a completar.\"}]"}, {"id": "pb5", "puesto": "Revisor Técnico", "area": "Servicio Técnico / Taller", "depende_de": "Servicio Técnico / Taller", "dotacion": "", "estado": "Borrador", "version": "0", "fecha_version": "2026-11-18", "historial": "[{\"v\": 0, \"fecha\": \"2026-11-18\", \"cambios\": \"Puesto/área tomado del Organigrama Área Comercial Rev. 00 — perfil a completar.\"}]"}, {"id": "pb6", "puesto": "Laboratorio", "area": "Laboratorio", "depende_de": "Gerencia General", "dotacion": "", "estado": "Borrador", "version": "0", "fecha_version": "2026-11-18", "historial": "[{\"v\": 0, \"fecha\": \"2026-11-18\", \"cambios\": \"Puesto/área tomado del Organigrama Área Comercial Rev. 00 — perfil a completar.\"}]"}, {"id": "pb7", "puesto": "Logística y Compras", "area": "Logística y Compras", "depende_de": "Gerencia General", "dotacion": "", "estado": "Borrador", "version": "0", "fecha_version": "2026-11-18", "historial": "[{\"v\": 0, \"fecha\": \"2026-11-18\", \"cambios\": \"Puesto/área tomado del Organigrama Área Comercial Rev. 00 — perfil a completar.\"}]"}, {"id": "pb8", "puesto": "Administración y Finanzas", "area": "Administración y Finanzas", "depende_de": "Gerencia General", "dotacion": "", "estado": "Borrador", "version": "0", "fecha_version": "2026-11-18", "historial": "[{\"v\": 0, \"fecha\": \"2026-11-18\", \"cambios\": \"Puesto/área tomado del Organigrama Área Comercial Rev. 00 — perfil a completar.\"}]"}, {"id": "pb9", "puesto": "RRHH", "area": "RRHH", "depende_de": "Gerencia General", "dotacion": "", "estado": "Borrador", "version": "0", "fecha_version": "2026-11-18", "historial": "[{\"v\": 0, \"fecha\": \"2026-11-18\", \"cambios\": \"Puesto/área tomado del Organigrama Área Comercial Rev. 00 — perfil a completar.\"}]"}];
+
+const CRITERIOS = [
+  ["Área de empeño","Termina su trabajo oportunamente"],["Área de empeño","Cumple con las tareas que se le encomiendan"],["Área de empeño","Realiza un volumen adecuado de trabajo"],
+  ["Calidad","No comete errores en el trabajo"],["Calidad","Hace uso racional de los recursos"],["Calidad","No requiere de supervisión frecuente"],["Calidad","Se muestra profesional en el trabajo"],["Calidad","Se muestra respetuoso y amable en el trato"],
+  ["Atención al cliente","Atiende al cliente con cordialidad y rapidez"],["Atención al cliente","Resuelve consultas y reclamos o los deriva correctamente"],
+  ["Relaciones interpersonales","Se muestra cortés con el personal y con sus compañeros"],["Relaciones interpersonales","Evita los conflictos dentro del trabajo"],
+  ["Iniciativa","Muestra nuevas ideas para mejorar los procesos"],["Iniciativa","Se muestra predispuesto al cambio"],["Iniciativa","Se anticipa a las dificultades"],
+  ["Trabajo en equipo","Muestra aptitud para integrarse al equipo"],["Trabajo en equipo","Se identifica con los objetivos del equipo"],
+  ["Organización","Planifica sus actividades"],["Organización","Completa los registros del SGC en tiempo y forma"],["Organización","Se preocupa por alcanzar las metas"],
+];
+
+let personal = [], perfiles = [], historial = [];
+let allCaps = [], allDetalle = [], allEval = [];
+let years = [String(new Date().getFullYear())];
+let currentYear = years[0];
+
+// ── API / almacenamiento ──
+function apiConfigured(){ return SHEET_API_URL && SHEET_API_URL.indexOf('http')===0; }
+async function apiGet(params){ const res = await fetch(SHEET_API_URL+'?'+new URLSearchParams(params).toString()); return res.json(); }
+async function apiPost(body){ const res = await fetch(SHEET_API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}); return res.json(); }
+const LS = 'mil_rrhh_';
+function lsGet(k){ try{ return JSON.parse(localStorage.getItem(LS+k)||'null'); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
+function setConn(status,text){ const dot=status==='ok'?'status-ok':status==='err'?'status-err':'status-wait'; document.getElementById('connStatus').innerHTML=`<span class="status-dot ${dot}"></span>${text}`; }
+
+let readErrors = 0;
+async function readSheet(name){
+  if (!apiConfigured()) return lsGet(name) || [];
+  for (let attempt=1; attempt<=2; attempt++){
+    try{
+      const data = await apiGet({action:'read', sheet:name});
+      if (data && data.error){ console.error('Error leyendo', name, data.error); continue; }
+      const rows = (data.rows||[]).map(r=>{ const o={}; Object.keys(r).forEach(k=>o[k]= r[k]==null ? '' : String(r[k])); return o; });
+      lsSet(name, rows);
+      return rows;
+    }catch(e){ console.error('Fallo leyendo', name, e); if (attempt===2) readErrors++; }
+  }
+  return lsGet(name) || [];
+}
+async function writeSheet(name, headers, rows){
+  const clean = rows.map(r=>{ const o={}; headers.forEach(h=>o[h]= r[h]==null ? '' : r[h]); return o; });
+  lsSet(name, clean);
+  if (!apiConfigured()) return true;
+  try{
+    const r = await apiPost({action:'write', sheet:name, headers, rows:clean});
+    if (r && r.ok===false) throw new Error(r.error||'error');
+    setConn('ok','Conectado a Google Sheets'); return true;
+  }catch(e){
+    console.error('No se pudo guardar', name, e);
+    setConn('err','Sin conexión — guardado local');
+    showToast('No se pudo guardar en Google Sheets. Quedó guardado en este navegador; tocá Recargar cuando vuelva la conexión.', true);
+    return false;
+  }
+}
+
+async function loadYears(){
+  if (!apiConfigured()){
+    const ys = lsGet('YEARS'); years = (ys && ys.length) ? ys : years;
+    setConn('wait','Modo local (sin Google Sheets)'); return;
+  }
+  try{
+    const meta = await apiGet({action:'meta'});
+    const ys = (meta.years||[]).filter(y=>/^\d{4}$/.test(y));
+    years = [...new Set([...ys, String(new Date().getFullYear())])].sort();
+    setConn('ok','Conectado a Google Sheets');
+  }catch(e){ setConn('err','Sin conexión — revisar Apps Script'); }
+}
+
+async function loadAll(){
+  readErrors = 0;
+  personal = (await readSheet('PERSONAL')).map(normEmp);
+  perfiles = (await readSheet('PERFILES')).map(normPerfil);
+  historial = await readSheet('HISTORIAL');
+  allCaps = []; allDetalle = []; allEval = [];
+  for (const y of years){
+    allCaps = allCaps.concat(await readSheet('CAPACITACIONES_'+y));
+    allDetalle = allDetalle.concat(await readSheet('CAP_DETALLE_'+y));
+    allEval = allEval.concat(await readSheet('EVAL_DESEMPENO_'+y));
+  }
+  if (readErrors > 0){ setConn('err', `${readErrors} lectura(s) fallaron`); showToast(`Ojo: ${readErrors} pestaña(s) no se pudieron leer. Recargá la página.`, true); }
+}
+
+function normPerfil(p){
+  const q = {...p};
+  q.estado = q.estado || 'Activo';
+  q.version = isNaN(parseInt(q.version)) ? 0 : parseInt(q.version);
+  q.fecha_version = fmtISO(q.fecha_version) || hoyISO();
+  q._hist = parseJSON(q.historial, []);
+  if (!q._hist.length) q._hist = [{v:q.version, fecha:q.fecha_version, cambios:'Emisión inicial'}];
+  return q;
+}
+function serPerfil(p){ const q={...p}; q.historial = JSON.stringify(p._hist||[]); return q; }
+function savePerfiles(){ return writeSheet('PERFILES', H_PERFILES, perfiles.map(serPerfil)); }
+function normEmp(e){
+  const q = {...e};
+  q.estado = q.estado==='Baja' ? 'Baja' : 'Activo';
+  q.fecha_ingreso = fmtISO(q.fecha_ingreso); q.fecha_baja = fmtISO(q.fecha_baja); q.fecha_eval_induccion = fmtISO(q.fecha_eval_induccion);
+  q._comp = parseJSON(q.comp_eval, {});
+  return q;
+}
+function serEmp(e){ const q={...e}; q.comp_eval = JSON.stringify(e._comp||{}); return q; }
+function savePersonal(){ return writeSheet('PERSONAL', H_PERSONAL, personal.map(serEmp)); }
+
+async function saveHistorial(tipo, entidad, detalle){
+  historial.push({id:'h'+Date.now()+Math.floor(Math.random()*999), fecha: hoyISO(), tipo, entidad, detalle});
+  await writeSheet('HISTORIAL', H_HIST, historial);
+}
+
+// ── utilidades ──
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function parseJSON(s, def){ if (s && typeof s==='object') return s; try{ const v = JSON.parse(s); return v==null?def:v; }catch(e){ return def; } }
+function hoyISO(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function fmtISO(v){ if (!v) return ''; const m = String(v).match(/^(\d{4}-\d{2}-\d{2})/); return m ? m[1] : parseFecha(v); }
+function fmtF(v){ const s = fmtISO(v); if (!s) return ''; const [y,m,d] = s.split('-'); return `${d}/${m}/${y}`; }
+function uid(p){ return (p||'id')+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim(); }
+function nombreCompleto(e){ return [e.apellido, e.nombre].filter(Boolean).join(', ') || '(sin nombre)'; }
+function lineas(t){ return String(t||'').split(/\r?\n/).map(x=>x.trim().replace(/^[•\-–]\s*/,'')).filter(Boolean); }
+function puestosDe(e){ return [e.puesto, ...String(e.puestos_adicionales||'').split(';').map(x=>x.trim())].filter((x,i,a)=>x && a.indexOf(x)===i); }
+function adicionalesDe(e){ return puestosDe(e).filter(x=>x!==e.puesto); }
+function perfilDe(e){ return perfiles.find(p=>p.puesto===e.puesto); }
+function areaDe(e){ const p = perfilDe(e); return p ? p.area : ''; }
+function activos(){ return personal.filter(p=>p.estado==='Activo'); }
+function ocupantes(puesto){ return activos().filter(e=>puestosDe(e).includes(puesto)).sort((a,b)=>nombreCompleto(a).localeCompare(nombreCompleto(b),'es')); }
+function antiguedad(desde, hasta){
+  if (!desde) return '—';
+  const a = new Date(desde), b = hasta ? new Date(hasta) : new Date();
+  let meses = (b.getFullYear()-a.getFullYear())*12 + (b.getMonth()-a.getMonth()); if (b.getDate()<a.getDate()) meses--;
+  if (meses < 0) return '—';
+  const y = Math.floor(meses/12), m = meses%12;
+  return (y ? y+(y===1?' año':' años') : '') + (y && m ? ' ' : '') + (m || !y ? m+(m===1?' mes':' meses') : '');
+}
+function diasEntre(fechaIso){ return Math.round((new Date() - new Date(fechaIso)) / 86400000); }
+function estadoInduccion(p){
+  if (!p.fecha_ingreso) return {label:'No aplica', cls:'badge-gris'};
+  if (p.estado_induccion === 'Completa') return {label:`Completa (${p.resultado_induccion||''})`, cls: p.resultado_induccion==='No eficaz' ? 'badge-rojo' : 'badge-verde'};
+  if (p.estado_induccion === 'No aplica') return {label:'No aplica', cls:'badge-gris'};
+  const restantes = Number(p.plazo_induccion_dias||90) - diasEntre(p.fecha_ingreso);
+  if (restantes < 0) return {label:`Vencida (${Math.abs(restantes)}d)`, cls:'badge-rojo'};
+  return {label:`Pendiente (${restantes}d)`, cls:'badge-amarillo'};
+}
+function showToast(msg, err){ const t=document.getElementById('toast'); t.textContent=msg; t.className='toast show'+(err?' err':''); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'), err?5000:2400); }
+function parseFecha(s){
+  if (s instanceof Date && !isNaN(s)) return s.toISOString().slice(0,10);
+  s = String(s||'').trim(); if (!s) return '';
+  let m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+  if (m){ let y = parseInt(m[3]); if (y<100) y += y>50 ? 1900 : 2000; return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`; }
+  m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  if (/^\d{4,5}(\.\d+)?$/.test(s)){ const d = new Date(Date.UTC(1899,11,30) + Math.floor(parseFloat(s))*86400000); return d.toISOString().slice(0,10); }
+  return '';
+}
+function matchPuesto(txt){
+  const t = norm(txt); if (!t) return '';
+  const ex = perfiles.find(p=>norm(p.puesto)===t); if (ex) return ex.puesto;
+  const alias = {'gerente general':'Gerencia General','gerencia comercial':'Gerente Comercial','vendedor':'Representante Comercial','vendedora':'Representante Comercial','representante':'Representante Comercial','especialista':'Especialista en Soluciones Técnicas','revisor':'Revisor Técnico','planificador':'Planificador Comercial'};
+  if (alias[t] && perfiles.some(p=>p.puesto===alias[t])) return alias[t];
+  const parc = perfiles.filter(p=>norm(p.puesto).includes(t) || t.includes(norm(p.puesto)));
+  return parc.length===1 ? parc[0].puesto : '';
+}
+
+// ── navegación ──
+const TITLES = {
+  resumen:["Resumen","Estado general de RRHH"],
+  nomina:["Nómina","Altas, bajas, importación desde Excel y seguimiento de inducción"],
+  perfiles:["Perfiles de puesto","Formato Millennium · resumen, responsabilidades, ISO 9001, requisitos y competencias"],
+  organigrama:["Organigrama","Se genera automáticamente desde los perfiles y la nómina"],
+  capacitaciones:["Capacitaciones","Plan y registro — eficacia individual por asistente"],
+  desempeno:["Desempeño","Evaluación anual de desempeño"],
+  ficha:["Ficha de empleado","Datos, competencias del puesto, capacitaciones y desempeño por persona"]
+};
+let currentTab = 'resumen';
+function showTab(tab){
+  currentTab = tab;
+  document.querySelectorAll('.nav-item').forEach(i=>i.classList.toggle('active', i.dataset.tab===tab));
+  document.querySelectorAll('.tab-content').forEach(t=>t.style.display='none');
+  document.getElementById('tab-'+tab).style.display='block';
+  document.getElementById('pageTitle').textContent = TITLES[tab][0];
+  document.getElementById('pageSub').textContent = TITLES[tab][1];
+  if (tab==='ficha') renderFicha();
+  if (tab==='organigrama') { renderOrgTable(); drawOrganigrama(); }
+  if (tab==='resumen') renderResumen();
+}
+document.querySelectorAll('.nav-item').forEach(item=> item.addEventListener('click', ()=> showTab(item.dataset.tab)));
+document.querySelectorAll('[data-close]').forEach(btn=> btn.addEventListener('click', ()=> document.getElementById(btn.dataset.close).classList.remove('open')));
+
+function renderYearSelect(){ document.getElementById('yearSelect').innerHTML = years.map(y=>`<option value="${y}" ${y===currentYear?'selected':''}>${y}</option>`).join(''); }
+document.getElementById('yearSelect').addEventListener('change', e=>{ currentYear = e.target.value; renderAll(); });
+document.getElementById('btnNuevoAnio').addEventListener('click', async ()=>{
+  const y = prompt('¿Qué año querés agregar? (ej: 2027)');
+  if (!y || !/^\d{4}$/.test(y) || years.includes(y)) return;
+  years.push(y); years.sort(); currentYear=y; lsSet('YEARS', years);
+  await writeSheet('CAPACITACIONES_'+y, H_CAP, []); await writeSheet('CAP_DETALLE_'+y, H_DET, []); await writeSheet('EVAL_DESEMPENO_'+y, H_EVAL, []);
+  renderYearSelect(); renderAll();
+});
+document.getElementById('btnRecargar').addEventListener('click', async ()=>{
+  showToast('Recargando…'); await loadYears(); renderYearSelect(); await loadAll(); renderAll(); if (!readErrors) showToast('Datos actualizados');
+});
+
+// ── carga inicial de perfiles ──
+document.getElementById('btnSeed').addEventListener('click', async ()=>{
+  perfiles = SEED_PERFILES.map(normPerfil);
+  await savePerfiles();
+  await saveHistorial('Importación', 'Perfiles', 'Carga inicial de perfiles de puesto Rev. 00 y estructura del organigrama');
+  renderAll(); showToast('Perfiles cargados. El organigrama ya está armado.');
+});
+
+// ═══════════════ NÓMINA ═══════════════
+function renderAreaFilter(){
+  const sel = document.getElementById('fArea'), cur = sel.value;
+  const areas = [...new Set(perfiles.map(p=>p.area).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="">Todas</option>' + areas.map(a=>`<option>${esc(a)}</option>`).join('') + '<option value="__sin">Sin puesto</option>';
+  sel.value = cur;
+}
+function renderNomina(){
+  const fEstado = document.getElementById('filterEstadoPersonal').value;
+  const fInd = document.getElementById('filterInduccion').value;
+  const fArea = document.getElementById('fArea').value;
+  const q = norm(document.getElementById('fBuscar').value);
+  const rows = personal.filter(p=>{
+    if (fEstado && p.estado!==fEstado) return false;
+    if (fInd && estadoInduccion(p).label.split(' ')[0] !== fInd) return false;
+    if (fArea==='__sin' && perfilDe(p)) return false;
+    if (fArea && fArea!=='__sin' && areaDe(p)!==fArea) return false;
+    if (q && !norm(nombreCompleto(p)+' '+p.legajo+' '+p.dni).includes(q)) return false;
+    return true;
+  }).sort((a,b)=>nombreCompleto(a).localeCompare(nombreCompleto(b),'es'));
+  const tbody = document.getElementById('personalTableBody');
+  document.getElementById('personalEmpty').style.display = rows.length ? 'none' : 'block';
+  tbody.innerHTML = rows.map(p=>{
+    const ind = estadoInduccion(p);
+    const pend = /^(Pendiente|Vencida)/.test(ind.label);
+    return `<tr>
+      <td>${esc(p.legajo)||'—'}</td>
+      <td><span class="link" onclick="verFicha('${p.id}')">${esc(nombreCompleto(p))}</span></td>
+      <td>${esc(p.dni)||'—'}</td>
+      <td>${perfilDe(p) ? esc(p.puesto) : `<span class="badge badge-amarillo" title="${esc(p.obs)}">Sin puesto</span>`}${adicionalesDe(p).length?`<div class="hint">+ ${adicionalesDe(p).map(esc).join('<br>+ ')}</div>`:''}</td>
+      <td>${esc(areaDe(p))||'—'}</td>
+      <td>${fmtF(p.fecha_ingreso)||'—'}</td>
+      <td>${antiguedad(p.fecha_ingreso, p.estado==='Baja'?p.fecha_baja:null)}</td>
+      <td>${p.estado==='Activo' ? '<span class="badge badge-verde">Activo</span>' : '<span class="badge badge-gris">Baja</span>'}</td>
+      <td><span class="badge ${ind.cls}">${ind.label}</span></td>
+      <td style="white-space:nowrap;">
+        ${pend ? `<button class="btn btn-ghost btn-sm" onclick="registrarInduccion('${p.id}')">Resultado inducción</button>` : ''}
+        <button class="btn btn-ghost btn-sm" onclick="editPersonal('${p.id}')">Editar</button>
+        ${p.estado==='Activo' ? `<button class="btn btn-danger btn-sm" onclick="bajaPersonal('${p.id}')">Baja</button>` : `<button class="btn btn-ghost btn-sm" onclick="reactivarPersonal('${p.id}')">Reactivar</button>`}
+      </td></tr>`;
+  }).join('');
+}
+['filterEstadoPersonal','filterInduccion','fArea'].forEach(id=>document.getElementById(id).addEventListener('change', renderNomina));
+document.getElementById('fBuscar').addEventListener('input', renderNomina);
+
+function renderPuestoOptions(sel, actual){
+  const act = perfiles.filter(p=>p.estado!=='Baja');
+  sel.innerHTML = '<option value="">— Sin puesto asignado —</option>' + act.map(p=>`<option value="${esc(p.puesto)}">${esc(p.puesto)}</option>`).join('');
+  sel.value = actual || '';
+}
+function abrirEmpleado(p){
+  document.getElementById('personalModalTitle').textContent = p ? 'Editar empleado' : 'Alta de empleado';
+  document.getElementById('pId').value = p ? p.id : '';
+  document.getElementById('pLegajo').value = p ? p.legajo : '';
+  document.getElementById('pApellido').value = p ? p.apellido : '';
+  document.getElementById('pNombre').value = p ? p.nombre : '';
+  document.getElementById('pDni').value = p ? p.dni : '';
+  document.getElementById('pTel').value = p ? p.telefono : '';
+  document.getElementById('pEmail').value = p ? p.email : '';
+  document.getElementById('pObs').value = p ? p.obs : '';
+  renderPuestoOptions(document.getElementById('pPuesto'), p ? p.puesto : '');
+  const adic = p ? adicionalesDe(p) : [];
+  document.getElementById('pAdic').innerHTML = perfiles.filter(x=>x.estado!=='Baja').map(x=>`<label style="font-weight:400;display:flex;gap:5px;align-items:center;margin:0"><input type="checkbox" value="${esc(x.puesto)}" ${adic.includes(x.puesto)?'checked':''} style="width:auto"> ${esc(x.puesto)}</label>`).join('');
+  document.getElementById('pFechaIngreso').value = p ? (p.fecha_ingreso||'') : hoyISO();
+  document.getElementById('pPlazo').value = String(p ? (p.plazo_induccion_dias||90) : 90);
+  document.getElementById('personalOverlay').classList.add('open');
+}
+document.getElementById('btnAltaPersonal').addEventListener('click', ()=>abrirEmpleado(null));
+window.editPersonal = id => abrirEmpleado(personal.find(x=>x.id===id));
+document.getElementById('pGuardar').addEventListener('click', async ()=>{
+  const id = document.getElementById('pId').value;
+  const data = {
+    legajo: document.getElementById('pLegajo').value.trim(), apellido: document.getElementById('pApellido').value.trim(),
+    nombre: document.getElementById('pNombre').value.trim(), dni: document.getElementById('pDni').value.replace(/\D/g,''),
+    puesto: document.getElementById('pPuesto').value,
+    puestos_adicionales: [...document.querySelectorAll('#pAdic input:checked')].map(i=>i.value).filter(v=>v!==document.getElementById('pPuesto').value).join('; '),
+    telefono: document.getElementById('pTel').value.trim(),
+    email: document.getElementById('pEmail').value.trim(), obs: document.getElementById('pObs').value.trim(),
+    fecha_ingreso: document.getElementById('pFechaIngreso').value, plazo_induccion_dias: document.getElementById('pPlazo').value
+  };
+  if (!data.apellido){ alert('Completá el apellido.'); return; }
+  if (data.dni && personal.some(x=>x.id!==id && x.dni===data.dni)){ alert('Ya hay un empleado con ese DNI.'); return; }
+  if (id){
+    const p = personal.find(x=>x.id===id);
+    const cambioPuesto = p.puesto !== data.puesto ? `Cambio de puesto: ${p.puesto||'sin puesto'} → ${data.puesto||'sin puesto'}` : 'Datos actualizados';
+    Object.assign(p, data);
+    await saveHistorial('Edición', nombreCompleto(p), cambioPuesto);
+  } else {
+    personal.push(normEmp({id:uid('p'), ...data, estado:'Activo', estado_induccion: data.fecha_ingreso ? 'Pendiente':'No aplica'}));
+    await saveHistorial('Alta', data.apellido+', '+data.nombre, `Ingreso ${fmtF(data.fecha_ingreso)} como ${data.puesto||'sin puesto'}`);
+  }
+  await savePersonal();
+  document.getElementById('personalOverlay').classList.remove('open');
+  renderAll(); showToast('Guardado');
+});
+window.bajaPersonal = async id=>{
+  const p = personal.find(x=>x.id===id); if (!p) return;
+  const motivo = prompt(`Motivo de la baja de ${nombreCompleto(p)}:`); if (motivo===null) return;
+  p.estado='Baja'; p.fecha_baja=hoyISO(); p.motivo_baja=motivo;
+  await savePersonal(); await saveHistorial('Baja', nombreCompleto(p), motivo||'Sin motivo especificado');
+  renderAll(); showToast('Baja registrada');
+};
+window.reactivarPersonal = async id=>{
+  const p = personal.find(x=>x.id===id); if (!p) return;
+  p.estado='Activo'; p.fecha_baja=''; p.motivo_baja='';
+  await savePersonal(); await saveHistorial('Reactivación', nombreCompleto(p), 'Reingreso / reactivación');
+  renderAll(); showToast('Reactivado');
+};
+window.registrarInduccion = async id=>{
+  const p = personal.find(x=>x.id===id); if (!p) return;
+  const r = prompt(`Resultado de la evaluación de eficacia de la inducción de ${nombreCompleto(p)}.\nEscribí: Eficaz, No eficaz o "180" para extender el plazo a 180 días`);
+  if (!r) return;
+  if (r.trim()==='180'){ p.plazo_induccion_dias='180'; await saveHistorial('Extensión inducción', nombreCompleto(p), 'Plazo extendido a 180 días'); }
+  else { const res = /no/i.test(r) ? 'No eficaz' : 'Eficaz'; p.estado_induccion='Completa'; p.resultado_induccion=res; p.fecha_eval_induccion=hoyISO(); await saveHistorial('Evaluación inducción', nombreCompleto(p), 'Resultado: '+res); }
+  await savePersonal(); renderAll(); showToast('Registrado');
+};
+
+// ── Importar nómina ──
+const COLS_NOMINA = ['Legajo','Apellido','Nombre','DNI','Puesto','Puesto adicional','Fecha de ingreso','Teléfono','Email','Observaciones'];
+let importFilas = [];
+function abrirImport(){
+  if (!perfiles.length){ showToast('Primero cargá los perfiles de puesto (banner de arriba) para poder asignar los puestos.', true); return; }
+  importFilas = []; document.getElementById('importPreview').innerHTML=''; document.getElementById('btnConfirmImport').disabled = true;
+  document.getElementById('importOverlay').classList.add('open');
+}
+window.abrirImport = abrirImport;
+const drop = document.getElementById('dropZone'), fileIn = document.getElementById('fileNomina');
+drop.addEventListener('click', ()=>fileIn.click());
+drop.addEventListener('dragover', e=>{ e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', ()=>drop.classList.remove('over'));
+drop.addEventListener('drop', e=>{ e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) leerArchivo(e.dataTransfer.files[0]); });
+fileIn.addEventListener('change', ()=>{ if (fileIn.files[0]) leerArchivo(fileIn.files[0]); fileIn.value=''; });
+function leerArchivo(f){
+  if (!window.XLSX){ showToast('No se pudo cargar el lector de Excel. Revisá la conexión o usá la opción de pegar.', true); return; }
+  const rd = new FileReader();
+  rd.onload = e=>{
+    try{
+      const wb = XLSX.read(new Uint8Array(e.target.result), {type:'array', cellDates:true});
+      const ws = wb.Sheets[wb.SheetNames.find(n=>/n[oó]mina/i.test(n)) || wb.SheetNames[0]];
+      const aoa = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:''});
+      procesarFilas(aoa);
+    }catch(err){ console.error(err); showToast('No pude leer el archivo. ¿Es la plantilla de nómina?', true); }
+  };
+  rd.readAsArrayBuffer(f);
+}
+window.previsualizarPegado = ()=>{
+  const aoa = document.getElementById('importTexto').value.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split('\t'));
+  procesarFilas(aoa);
+};
+function procesarFilas(aoa){
+  // detectar fila de encabezados
+  let hi = aoa.findIndex(r=>r.some(c=>/apellido/i.test(String(c))) && r.some(c=>/puesto/i.test(String(c))));
+  let idx;
+  if (hi>=0){
+    const h = aoa[hi].map(c=>norm(c));
+    const f = (re)=>h.findIndex(x=>re.test(x));
+    idx = {legajo:f(/legajo/), apellido:f(/^apellido/), nombre:f(/^nombre/), dni:f(/dni|documento/), puesto:h.findIndex(x=>/puesto/.test(x) && !/adicional/.test(x)), adic:f(/adicional/), ingreso:f(/ingreso/), tel:f(/tel/), email:f(/mail/), obs:f(/observ/)};
+    if (idx.nombre === idx.apellido) idx.nombre = -1;
+  } else {
+    hi = -1; idx = {legajo:0, apellido:1, nombre:2, dni:3, puesto:4, adic:5, ingreso:6, tel:7, email:8, obs:9};
+  }
+  const g = (r,k)=> idx[k]>=0 && r[idx[k]]!=null ? r[idx[k]] : '';
+  importFilas = aoa.slice(hi+1).filter(r=>r.some(c=>String(c).trim())).map((r,n)=>{
+    let apellido = String(g(r,'apellido')).trim(), nombre = String(g(r,'nombre')).trim();
+    if (!nombre && apellido.includes(',')) [apellido, nombre] = apellido.split(',').map(s=>s.trim());
+    const fila = {legajo:String(g(r,'legajo')).trim(), apellido, nombre, dni:String(g(r,'dni')).replace(/\D/g,''),
+      puestoTxt:String(g(r,'puesto')).trim(), fecha_ingreso: parseFecha(g(r,'ingreso')), telefono:String(g(r,'tel')).trim(),
+      email:String(g(r,'email')).trim(), obs:String(g(r,'obs')).trim()};
+    fila.puesto = matchPuesto(fila.puestoTxt);
+    fila.adicTxt = String(g(r,'adic')).trim();
+    fila.adic = fila.adicTxt.split(';').map(x=>matchPuesto(x)).filter(x=>x && x!==fila.puesto);
+    const ex = personal.find(e=>(fila.dni && e.dni===fila.dni) || (fila.legajo && e.legajo===fila.legajo));
+    fila.accion = !apellido ? 'error' : ex ? 'actualiza' : 'alta';
+    fila.exId = ex ? ex.id : '';
+    return fila;
+  }).filter(f=>!/^ej/i.test(f.legajo) && !/ejemplo/i.test(f.obs));
+  const n = {alta:0, actualiza:0, error:0}; importFilas.forEach(f=>n[f.accion]++);
+  const sinP = importFilas.filter(f=>f.accion!=='error' && !f.puesto).length;
+  document.getElementById('importPreview').innerHTML = !importFilas.length ? '<div class="hint">No encontré filas con datos.</div>' : `
+    <div style="margin-bottom:8px;font-size:12.5px"><b>${n.alta}</b> altas · <b>${n.actualiza}</b> actualizaciones${sinP?` · <span style="color:var(--amarillo);font-weight:700">${sinP} sin puesto que coincida</span>`:''}${n.error?` · <span style="color:var(--rojo);font-weight:700">${n.error} con error (sin apellido, no se importan)</span>`:''}</div>
+    <div class="table-wrap" style="max-height:300px"><table class="prev"><thead><tr><th>Acción</th><th>Legajo</th><th>Apellido y nombre</th><th>DNI</th><th>Puesto en Excel</th><th>Perfil asignado</th><th>Ingreso</th></tr></thead><tbody>
+    ${importFilas.map(f=>`<tr><td>${{alta:'<span class="badge badge-verde">Alta</span>',actualiza:'<span class="badge badge-navy">Actualiza</span>',error:'<span class="badge badge-rojo">Error</span>'}[f.accion]}</td>
+      <td>${esc(f.legajo)}</td><td>${esc([f.apellido,f.nombre].filter(Boolean).join(', '))}</td><td>${esc(f.dni)}</td><td>${esc(f.puestoTxt)}</td>
+      <td>${f.puesto?esc(f.puesto):'<span class="badge badge-amarillo">Sin puesto</span>'}${f.adic.length?`<div class="hint">+ ${f.adic.map(esc).join(', ')}</div>`:''}</td><td>${fmtF(f.fecha_ingreso)||'—'}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  document.getElementById('btnConfirmImport').disabled = !(n.alta + n.actualiza);
+}
+document.getElementById('btnConfirmImport').addEventListener('click', async ()=>{
+  let altas=0, act=0;
+  importFilas.forEach(f=>{
+    if (f.accion==='error') return;
+    const obsPuesto = (!f.puesto && f.puestoTxt) ? `Puesto en Excel: ${f.puestoTxt}` : '';
+    if (f.accion==='actualiza'){
+      const e = personal.find(x=>x.id===f.exId);
+      ['legajo','apellido','nombre','dni','telefono','email'].forEach(k=>{ if (f[k]) e[k]=f[k]; });
+      if (f.puesto) e.puesto = f.puesto;
+      if (f.adic.length) e.puestos_adicionales = f.adic.join('; ');
+      if (f.fecha_ingreso) e.fecha_ingreso = f.fecha_ingreso;
+      if (f.obs || obsPuesto) e.obs = [f.obs, obsPuesto].filter(Boolean).join(' · ');
+      act++;
+    } else {
+      personal.push(normEmp({id:uid('p'), legajo:f.legajo, apellido:f.apellido, nombre:f.nombre, dni:f.dni, puesto:f.puesto, puestos_adicionales:f.adic.join('; '), telefono:f.telefono, email:f.email,
+        obs:[f.obs, obsPuesto].filter(Boolean).join(' · '), estado:'Activo', fecha_ingreso:f.fecha_ingreso, plazo_induccion_dias:'90',
+        estado_induccion: f.fecha_ingreso && diasEntre(f.fecha_ingreso) <= 180 ? 'Pendiente' : 'No aplica'}));
+      altas++;
+    }
+  });
+  const ok = await savePersonal();
+  await saveHistorial('Importación nómina', 'Nómina', `${altas} altas, ${act} actualizaciones desde Excel`);
+  document.getElementById('importOverlay').classList.remove('open');
+  renderAll(); showToast(`Nómina importada: ${altas} altas, ${act} actualizaciones${ok?'':' (guardado local)'}`);
+});
+
+function descargarPlantilla(){
+  if (!window.XLSX){ showToast('No se pudo cargar el generador de Excel.', true); return; }
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet([COLS_NOMINA, ['EJ-001','Pérez','Juan','30111222','Representante Comercial','','15/03/2022','2804000000','juan@ejemplo.com','Fila de ejemplo: borrala']]);
+  ws['!cols'] = [10,18,18,12,32,32,15,14,24,30].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb, ws, 'Nómina');
+  const ps = XLSX.utils.aoa_to_sheet([['Puestos válidos (copiá el nombre exacto)'], ...perfiles.filter(p=>p.estado!=='Baja').map(p=>[p.puesto])]);
+  ps['!cols'] = [{wch:45}];
+  XLSX.utils.book_append_sheet(wb, ps, 'Puestos');
+  XLSX.writeFile(wb, 'Plantilla_Nomina_Millennium.xlsx');
+}
+window.descargarPlantilla = descargarPlantilla;
+function exportarNomina(){
+  if (!window.XLSX) return;
+  const rows = personal.map(e=>[e.legajo, e.apellido, e.nombre, e.dni, e.puesto, adicionalesDe(e).join('; '), fmtF(e.fecha_ingreso), e.telefono, e.email, e.obs, areaDe(e), e.estado, fmtF(e.fecha_baja), e.motivo_baja, estadoInduccion(e).label]);
+  const ws = XLSX.utils.aoa_to_sheet([[...COLS_NOMINA,'Área','Estado','Fecha de baja','Motivo de baja','Inducción'], ...rows]);
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Nómina');
+  XLSX.writeFile(wb, 'Nomina_Millennium_'+hoyISO()+'.xlsx');
+}
+window.exportarNomina = exportarNomina;
+
+// ═══════════════ PERFILES ═══════════════
+const PF_CAMPOS = [['puesto','pfPuesto','Puesto'],['area','pfArea','Área'],['depende_de','pfDepende','Reporta a'],['dotacion','pfDotacion','Dotación'],['estado','pfEstado','Estado'],
+  ['resumen','pfResumen','Resumen'],['responsabilidades','pfResp','Responsabilidades'],['resp_iso','pfIso','Responsabilidades ISO 9001'],['requisitos','pfReq','Requisitos'],
+  ['educacion','pfEdu','Educación'],['experiencia','pfExp','Experiencia'],['habilidades','pfHab','Habilidades y conocimientos'],['competencias','pfComp','Competencias'],
+  ['equipos','pfEq','Equipos / herramientas'],['documentos','pfDoc','Documentos y registros'],['indicadores','pfInd','Indicadores'],['condiciones','pfCond','Condiciones de trabajo'],['procedimientos','pfProc','Procedimientos']];
+function aCargo(p){ return perfiles.filter(z=>z.depende_de===p.puesto && z.estado!=='Baja').map(z=>z.puesto); }
+function badgeEstadoPerfil(p){ return p.estado==='Activo' ? '<span class="badge badge-verde">Vigente</span>' : p.estado==='Borrador' ? '<span class="badge badge-amarillo">Borrador</span>' : '<span class="badge badge-gris">Baja</span>'; }
+function renderPerfiles(){
+  const fEstado = document.getElementById('filterEstadoPerfil').value;
+  const rows = perfiles.filter(p=>fEstado ? p.estado===fEstado : p.estado!=='Baja');
+  document.getElementById('perfilesEmpty').style.display = rows.length ? 'none' : 'block';
+  document.getElementById('perfilesTableBody').innerHTML = rows.map(p=>{
+    const occ = ocupantes(p.puesto);
+    return `<tr>
+      <td><b>${esc(p.puesto)}</b></td><td>${esc(p.area)}</td>
+      <td>${esc(p.depende_de)||'<span class="hint">Nivel máximo</span>'}</td>
+      <td>${esc(p.dotacion)||'—'}</td>
+      <td>${occ.length ? occ.map(e=>`<span class="link" onclick="verFicha('${e.id}')">${esc(nombreCompleto(e))}</span>`).join('<br>') : '<span class="badge badge-amarillo">Sin ocupante</span>'}</td>
+      <td><span class="badge badge-navy">Rev. ${_dd(p.version)}</span> <span class="hint">${fmtF(p.fecha_version)}</span></td>
+      <td>${badgeEstadoPerfil(p)}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-ghost btn-sm" onclick="editPerfil('${p.id}')">Ver / Editar</button>
+        <button class="btn btn-navy btn-sm" onclick="descargarPerfilPDF('${p.id}')">&#128424; PDF</button>
+        ${p.estado!=='Baja' ? `<button class="btn btn-danger btn-sm" onclick="bajaPerfil('${p.id}')">Baja</button>` : `<button class="btn btn-ghost btn-sm" onclick="reactivarPerfil('${p.id}')">Reactivar</button>`}
+      </td></tr>`;
+  }).join('');
+}
+document.getElementById('filterEstadoPerfil').addEventListener('change', renderPerfiles);
+
+function abrirPerfil(p){
+  document.getElementById('perfilModalTitle').textContent = p ? `Perfil: ${p.puesto} (Rev. ${_dd(p.version)})` : 'Nuevo perfil de puesto';
+  document.getElementById('pfId').value = p ? p.id : '';
+  const dep = document.getElementById('pfDepende');
+  dep.innerHTML = '<option value="">— Nivel máximo de la organización —</option>' + perfiles.filter(x=>x.estado!=='Baja' && (!p || x.id!==p.id)).map(x=>`<option value="${esc(x.puesto)}">${esc(x.puesto)}</option>`).join('');
+  document.getElementById('listaAreas').innerHTML = [...new Set(perfiles.map(x=>x.area).filter(Boolean))].map(a=>`<option value="${esc(a)}">`).join('');
+  PF_CAMPOS.forEach(([k,id])=>{ document.getElementById(id).value = p ? (p[k]||'') : (k==='estado' ? 'Borrador' : ''); });
+  if (p && p.estado==='Baja') document.getElementById('pfEstado').value = 'Activo';
+  document.getElementById('pfMotivo').value = '';
+  document.getElementById('pfMotivoWrap').style.display = p ? 'grid' : 'none';
+  document.getElementById('perfilOverlay').classList.add('open');
+}
+document.getElementById('btnNuevoPerfil').addEventListener('click', ()=>abrirPerfil(null));
+window.editPerfil = id => abrirPerfil(perfiles.find(x=>x.id===id));
+function esDescendiente(candidato, puesto){
+  let a = candidato, g = 0;
+  while (a && g++ < 50){ if (a===puesto) return true; const p = perfiles.find(x=>x.puesto===a); a = p ? p.depende_de : ''; }
+  return false;
+}
+function subirVersion(p, detalle){
+  p.version = (isNaN(parseInt(p.version)) ? 0 : parseInt(p.version)) + 1; p.fecha_version = hoyISO();
+  p._hist = p._hist || []; p._hist.push({v:p.version, fecha:p.fecha_version, cambios:detalle});
+}
+document.getElementById('pfGuardar').addEventListener('click', async ()=>{
+  const id = document.getElementById('pfId').value;
+  const data = {}; PF_CAMPOS.forEach(([k,elId])=>data[k] = document.getElementById(elId).value.trim());
+  if (!data.puesto){ alert('Completá el nombre del puesto.'); return; }
+  if (perfiles.some(x=>x.id!==id && norm(x.puesto)===norm(data.puesto))){ alert('Ya existe un perfil con ese nombre.'); return; }
+  if (id){
+    const p = perfiles.find(x=>x.id===id);
+    if (data.depende_de && esDescendiente(data.depende_de, p.puesto)){ alert('Esa dependencia genera un ciclo en el organigrama.'); return; }
+    const cambios = PF_CAMPOS.filter(([k])=>String(p[k]||'')!==String(data[k]||'')).map(([,,l])=>l);
+    if (!cambios.length){ document.getElementById('perfilOverlay').classList.remove('open'); return; }
+    if (p.puesto !== data.puesto){
+      perfiles.forEach(x=>{ if (x.depende_de===p.puesto) x.depende_de = data.puesto; });
+      personal.forEach(e=>{ if (e.puesto===p.puesto) e.puesto = data.puesto; e.puestos_adicionales = adicionalesDe(e).map(x=>x===p.puesto?data.puesto:x).join('; '); });
+      await savePersonal();
+    }
+    const soloEstado = cambios.length===1 && cambios[0]==='Estado';
+    Object.assign(p, data);
+    if (!soloEstado || data.estado==='Activo') subirVersion(p, document.getElementById('pfMotivo').value.trim() || (soloEstado ? 'Perfil aprobado (pasa a vigente)' : 'Actualización de: ' + cambios.join(', ')));
+    await saveHistorial('Edición perfil', p.puesto, `Rev. ${_dd(p.version)} — ${cambios.join(', ')}`);
+  } else {
+    perfiles.push(normPerfil({id:uid('pf'), ...data, version:0, fecha_version:hoyISO(), historial:JSON.stringify([{v:0, fecha:hoyISO(), cambios:'Emisión original'}])}));
+    await saveHistorial('Alta perfil', data.puesto, 'Nuevo perfil de puesto Rev. 00');
+  }
+  await savePerfiles();
+  document.getElementById('perfilOverlay').classList.remove('open');
+  renderAll(); showToast('Perfil guardado');
+});
+window.bajaPerfil = async id=>{
+  const p = perfiles.find(x=>x.id===id); if (!p) return;
+  if (!confirm(`¿Dar de baja el perfil "${p.puesto}"?`)) return;
+  p.estado='Baja'; await savePerfiles(); await saveHistorial('Baja perfil', p.puesto, 'Perfil dado de baja'); renderAll();
+};
+window.reactivarPerfil = async id=>{
+  const p = perfiles.find(x=>x.id===id); if (!p) return;
+  p.estado='Activo'; await savePerfiles(); await saveHistorial('Reactivación perfil', p.puesto, 'Perfil reactivado'); renderAll();
+};
+
+// ═══════════════ ORGANIGRAMA ═══════════════
+let ORG_MODO = 'funcional';
+window.setOrgModo = m=>{
+  ORG_MODO = m;
+  document.getElementById('orgModoF').classList.toggle('active', m==='funcional');
+  document.getElementById('orgModoN').classList.toggle('active', m==='nominal');
+  document.getElementById('orgNota').textContent = m==='nominal' ? 'Nominal — cada caja lista a las personas activas de la nómina.' : 'Se arma solo con el campo "Reporta a" de cada perfil. Caja punteada = perfil en borrador. Doble clic para editar.';
+  drawOrganigrama();
+};
+function renderOrgTable(){
+  const act = perfiles.filter(p=>p.estado!=='Baja');
+  document.getElementById('orgTbody').innerHTML = act.map(p=>{
+    let opts = '<option value="">— Nivel máximo —</option>' + act.filter(o=>o.id!==p.id).map(o=>`<option value="${esc(o.puesto)}" ${o.puesto===p.depende_de?'selected':''}>${esc(o.puesto)}</option>`).join('');
+    const occ = ocupantes(p.puesto);
+    return `<tr><td><b>${esc(p.puesto)}</b></td>
+      <td><select style="min-width:220px" onchange="cambiarDependencia('${p.id}', this.value)">${opts}</select></td>
+      <td>${esc(p.area)} ${p.estado==='Borrador'?'<span class="badge badge-amarillo">Borrador</span>':''}</td><td>${occ.length || '<span class="badge badge-amarillo">Sin ocupante</span>'}</td>
+      <td style="white-space:nowrap"><button class="btn btn-ghost btn-sm" onclick="editPerfil('${p.id}')">Perfil</button> <button class="btn btn-navy btn-sm" onclick="descargarPerfilPDF('${p.id}')">PDF</button></td></tr>`;
+  }).join('') || '<tr><td colspan="5" class="hint" style="text-align:center;padding:20px">Cargá perfiles de puesto para generar el organigrama.</td></tr>';
+}
+window.cambiarDependencia = async (id, nuevo)=>{
+  const p = perfiles.find(x=>x.id===id);
+  if (nuevo && esDescendiente(nuevo, p.puesto)){ showToast('Esa dependencia genera un ciclo en el organigrama', true); renderOrgTable(); return; }
+  const prev = p.depende_de || 'nivel máximo';
+  p.depende_de = nuevo;
+  subirVersion(p, `Cambio de dependencia (reporta a): de ${prev} a ${nuevo || 'nivel máximo'}`);
+  await savePerfiles();
+  renderOrgTable(); drawOrganigrama(); renderPerfiles();
+  showToast(`Organigrama actualizado · ${p.puesto} Rev. ${_dd(p.version)}`);
+};
+function drawOrganigrama(){
+  const svg = document.getElementById('orgContent'), root = document.getElementById('orgSVG');
+  svg.innerHTML = '';
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs)=>{ const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v)); return e; };
+  const partir = (texto, max)=>{
+    const ws = String(texto).split(' '), ls = []; let a = '';
+    ws.forEach(w=>{ if (!a) a=w; else if ((a+' '+w).length<=max) a+=' '+w; else { ls.push(a); a=w; } });
+    if (a) ls.push(a); if (ls.length>2){ ls.length=2; ls[1]=ls[1].slice(0,max-1)+'…'; } return ls;
+  };
+  const nominal = ORG_MODO==='nominal';
+  const W = nominal ? 190 : 160, HGAP = 16, GAPV = 34, PAD = 22, MAXN = 10;
+  const nodos = perfiles.filter(p=>p.estado!=='Baja');
+  const sp = activos().filter(e=>!perfilDe(e));
+  document.getElementById('orgSinPuesto').innerHTML = sp.length ? `<div class="banner" style="margin-top:14px;margin-bottom:0"><p><b>⚠ Personal sin puesto asignado (${sp.length})</b> — no aparece en el organigrama: ${sp.map(e=>`<span class="link" onclick="verFicha('${e.id}')">${esc(nombreCompleto(e))}</span>`).join(' · ')}</p></div>` : '';
+  if (!nodos.length){
+    root.setAttribute('viewBox','0 0 900 120');
+    const t = el('text',{x:450,y:60,'text-anchor':'middle','font-size':'13',fill:'#545862','font-family':'Segoe UI,Arial,sans-serif'}); t.textContent='Cargá perfiles de puesto para generar el organigrama.'; svg.appendChild(t); return;
+  }
+  const byName = {}; nodos.forEach(n=>byName[n.puesto]=n);
+  const hijosDe = n => nodos.filter(x=>x.depende_de===n.puesto && x!==n);
+  const caja = {};
+  nodos.forEach(n=>{
+    const ls = partir(n.puesto, nominal?26:22);
+    let nombres=[], todos=[];
+    if (nominal){ todos = ocupantes(n.puesto).map(nombreCompleto); nombres = !todos.length ? ['Vacante'] : todos.length>MAXN ? [...todos.slice(0,MAXN-1), `+ ${todos.length-(MAXN-1)} más`] : todos; }
+    caja[n.id] = {ls, nombres, todos, h: nominal ? 24 + ls.length*12 + nombres.length*11.5 + 8 : 46};
+  });
+  const raices = nodos.filter(n=>!n.depende_de || !byName[n.depende_de]);
+  const vistos = new Set();
+  const marcar = (n,g)=>{ if (vistos.has(n.id)||g>80) return; vistos.add(n.id); hijosDe(n).forEach(h=>marcar(h,g+1)); };
+  raices.forEach(r=>marcar(r,0)); nodos.forEach(n=>{ if (!vistos.has(n.id)){ raices.push(n); marcar(n,0); } });
+  const pos = {}; let cx = PAD;
+  function layout(n, d, g){
+    const hs = g>60 ? [] : hijosDe(n).filter(h=>!pos[h.id]);
+    if (!hs.length){ pos[n.id]={x:cx, d}; cx += W+HGAP; return pos[n.id].x; }
+    pos[n.id]={x:0, d};
+    const xs = hs.map(h=>layout(h, d+1, g+1));
+    pos[n.id].x = (xs[0]+xs[xs.length-1])/2; return pos[n.id].x;
+  }
+  raices.forEach(r=>{ layout(r,0,0); cx += HGAP; });
+  const levelH = {}; Object.entries(pos).forEach(([id,p])=>levelH[p.d]=Math.max(levelH[p.d]||0, caja[id].h));
+  const maxD = Math.max(...Object.values(pos).map(p=>p.d)); const levelY = {}; let ya = PAD + 30;
+  for (let d=0; d<=maxD+1; d++){ levelY[d]=ya; ya += (levelH[d]||46) + GAPV; }
+  Object.values(pos).forEach(p=>p.y=levelY[p.d]);
+  const maxX = Math.max(...Object.values(pos).map(p=>p.x));
+  const maxBottom = Math.max(...Object.entries(pos).map(([id,p])=>p.y+caja[id].h));
+  const svgW = Math.max(900, maxX+W+PAD); const off = (svgW-(maxX+W+PAD))/2;
+  Object.values(pos).forEach(p=>p.x += off);
+  const tt = el('text',{x:svgW/2, y:PAD+6, 'text-anchor':'middle','font-family':'Segoe UI,Arial,sans-serif','font-size':'14','font-weight':'700',fill:'#1F2557'});
+  tt.textContent = `Organigrama ${nominal?'nominal':'funcional'} — ${EMPRESA} (${RAZON}) · ${fmtF(hoyISO())}`; svg.appendChild(tt);
+  nodos.forEach(p=>{
+    const hs = hijosDe(p).filter(h=>pos[h.id]); const f = pos[p.id]; if (!f || !hs.length) return;
+    const x1 = f.x+W/2, y1 = f.y+caja[p.id].h, mid = levelY[f.d+1]-GAPV/2;
+    svg.appendChild(el('path',{d:`M${x1},${y1} L${x1},${mid}`, stroke:'#1A1A1A','stroke-width':'1.3',fill:'none'}));
+    hs.forEach(h=>{ const x2 = pos[h.id].x+W/2; svg.appendChild(el('path',{d:`M${x1},${mid} L${x2},${mid} L${x2},${pos[h.id].y}`, stroke:'#1A1A1A','stroke-width':'1.3',fill:'none', 'stroke-dasharray': h.estado==='Borrador'?'4 3':''})); });
+  });
+  nodos.forEach(p=>{
+    const c = pos[p.id]; if (!c) return; const k = caja[p.id];
+    const borr = p.estado==='Borrador';
+    const raiz = c.d===0, seg = c.d===1 && !borr;
+    const fill = raiz ? '#1A1A1A' : borr ? '#F3F4F7' : seg ? '#34408F' : '#FFFFFF';
+    const stroke = raiz ? '#000000' : borr ? '#9AA0AE' : '#34408F';
+    const color = raiz ? '#ffffff' : borr ? '#555B66' : seg ? '#ffffff' : '#34408F';
+    const sub = raiz ? '#E3B547' : borr ? '#8A8F99' : seg ? '#E3B547' : '#7A7F9A';
+    const g = el('g',{});
+    const rAttr = {x:c.x, y:c.y, width:W, height:k.h, rx:'7', fill, stroke, 'stroke-width':borr?'1.2':raiz?'1.4':'1.6'}; if (borr && !raiz) rAttr['stroke-dasharray']='5 3';
+    g.appendChild(el('rect', rAttr));
+    const FF = 'Segoe UI,Arial,sans-serif';
+    if (!nominal){
+      const dos = k.ls.length>1, base = p.area ? (dos?15:20) : (dos?19:27);
+      k.ls.forEach((ln,i)=>{ const t = el('text',{x:c.x+W/2, y:c.y+base+i*12, 'text-anchor':'middle','font-family':FF,'font-size':'11.5','font-weight':'700',fill:color}); t.textContent=ln; g.appendChild(t); });
+      const subt = borr ? 'Borrador · a completar' : p.area; if (subt){ const a = el('text',{x:c.x+W/2, y:c.y+46-7,'text-anchor':'middle','font-family':FF,'font-size':'9','font-style':borr?'italic':'normal',fill:sub}); a.textContent=subt; g.appendChild(a); }
+    } else {
+      const L = k.ls.length;
+      k.ls.forEach((ln,i)=>{ const t = el('text',{x:c.x+W/2, y:c.y+16+i*12,'text-anchor':'middle','font-family':FF,'font-size':'11.5','font-weight':'700',fill:color}); t.textContent=ln; g.appendChild(t); });
+      const s = el('text',{x:c.x+W/2, y:c.y+16+L*12,'text-anchor':'middle','font-family':FF,'font-size':'8.5',fill:sub}); s.textContent=(p.area?p.area+' · ':'')+k.todos.length+(k.todos.length===1?' persona':' personas'); g.appendChild(s);
+      const sy = c.y+23+L*12; g.appendChild(el('line',{x1:c.x+10,y1:sy,x2:c.x+W-10,y2:sy,stroke:raiz||seg?'rgba(255,255,255,.4)':'#DDA62A','stroke-width':'.8'}));
+      k.nombres.forEach((nm,j)=>{ const vac = nm==='Vacante' && !k.todos.length; const t = el('text',{x:c.x+W/2, y:sy+12+j*11.5,'text-anchor':'middle','font-family':FF,'font-size':'9.5','font-style':vac?'italic':'normal',fill:vac?sub:color}); t.textContent = nm.length>30?nm.slice(0,29)+'…':nm; g.appendChild(t); });
+    }
+    const tip = el('title',{}); tip.textContent = p.puesto+(p.area?' · '+p.area:'')+(nominal?(k.todos.length?'\n'+k.todos.join('\n'):'\nVacante'):'')+'\n(doble clic para editar el perfil)'; g.appendChild(tip);
+    g.style.cursor='pointer'; g.addEventListener('dblclick', ()=>abrirPerfil(p));
+    svg.appendChild(g);
+  });
+  root.setAttribute('viewBox', `0 0 ${svgW} ${maxBottom+PAD}`);
+  root.setAttribute('height', maxBottom+PAD); root.style.width = svgW+'px'; root.style.minWidth = svgW+'px';
+}
+function svgString(){
+  const s = document.getElementById('orgSVG').cloneNode(true);
+  s.removeAttribute('style'); s.setAttribute('width', s.getAttribute('viewBox').split(' ')[2]); s.setAttribute('height', s.getAttribute('viewBox').split(' ')[3]);
+  return new XMLSerializer().serializeToString(s);
+}
+window.exportOrgSVG = ()=>{
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([svgString()],{type:'image/svg+xml'}));
+  a.download = `Organigrama_${ORG_MODO}_Millennium_${hoyISO()}.svg`; a.click();
+};
+window.imprimirOrganigrama = ()=>{
+  const w = window.open('', '_blank');
+  if (!w){ showToast('Habilitá las ventanas emergentes para imprimir.', true); return; }
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Organigrama ${EMPRESA}</title><style>@page{size:A4 landscape;margin:10mm}body{margin:0;font-family:Arial,sans-serif}svg{width:100%;height:auto;max-height:180mm}.pie{font-size:9px;color:#777;margin-top:6px;display:flex;justify-content:space-between}</style></head><body><img src="${LOGO_SVG}" style="height:12mm;margin-bottom:4mm">${svgString()}<div class="pie"><span>${RAZON} · Organigrama ${ORG_MODO}</span><span>Impreso desde Tablero RRHH el ${fmtF(hoyISO())}</span></div><script>setTimeout(()=>window.print(),300)<\/script></body></html>`);
+  w.document.close();
+};
+
+// ═══════════════ PDF PERFIL (formato R-RH-01) ═══════════════
+function _nuevoDoc(){
+  if (!window.jspdf || !window.jspdf.jsPDF){ showToast('No se pudo cargar el generador de PDF. Revisá la conexión.', true); return null; }
+  return new window.jspdf.jsPDF({unit:'mm', format:'a4', compress:true});
+}
+const _dd = n=>String(n==null||n===''||isNaN(parseInt(n))?0:parseInt(n)).padStart(2,'0');
+const _slug = t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'');
+function _encabezado(doc, form, version, fecha){
+  const W = doc.internal.pageSize.getWidth(), M = 14, CW = W-M*2, top = 10, H = 24, cLogo = 46, cCod = 50;
+  doc.setDrawColor(60,60,60); doc.setLineWidth(.35); doc.rect(M, top, CW, H);
+  doc.line(M+cLogo, top, M+cLogo, top+H); doc.line(M+CW-cCod, top, M+CW-cCod, top+H);
+  if (LOGO_DATAURL){ try{ const lw = cLogo-8, lh = lw/LOGO_RATIO; doc.addImage(LOGO_DATAURL, 'PNG', M+4, top+(H-lh)/2, lw, lh); }catch(e){} }
+  else {
+    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(31,37,87);
+    doc.text('HIERROS', M+cLogo/2, top+10, {align:'center'});
+    doc.setTextColor(52,64,143); doc.text('SÁNCHEZ', M+cLogo/2, top+15, {align:'center'});
+    doc.setFont('helvetica','normal'); doc.setFontSize(6.8); doc.setTextColor(110,110,110); doc.text(RAZON, M+cLogo/2, top+20, {align:'center'});
+  }
+  const midX = M+cLogo+(CW-cLogo-cCod)/2;
+  doc.setTextColor(20,20,20); doc.setFont('helvetica','bold'); doc.setFontSize(12);
+  doc.text(form.titulo, midX, top+10.5, {align:'center'});
+  doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(90,90,90); doc.text(RAZON, midX, top+18.5, {align:'center'});
+  const x0 = M+CW-cCod, filas = [['Código',form.codigo],['Revisión',_dd(version)],['Vigencia',fmtF(fecha)||fmtF(hoyISO())],['Página','']], fh = H/filas.length;
+  filas.forEach((f,i)=>{
+    const yy = top+i*fh;
+    if (i){ doc.setDrawColor(150,150,150); doc.setLineWidth(.2); doc.line(x0, yy, M+CW, yy); }
+    doc.setFont('helvetica','normal'); doc.setFontSize(7.4); doc.setTextColor(90,90,90); doc.text(f[0]+':', x0+2.5, yy+fh/2+1.2);
+    doc.setFont('helvetica','bold'); doc.setTextColor(20,20,20); if (f[1]) doc.text(f[1], M+CW-2.5, yy+fh/2+1.2, {align:'right'});
+  });
+  return top+H;
+}
+function _pie(doc, rangos, form){
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+  rangos.forEach(r=>{
+    const tot = r.hasta-r.desde+1;
+    for (let i=r.desde; i<=r.hasta; i++){
+      doc.setPage(i);
+      doc.setFont('helvetica','bold'); doc.setFontSize(7.4); doc.setTextColor(20,20,20);
+      doc.text((i-r.desde+1)+' de '+tot, W-14-2.5, 10+3*(24/4)+(24/4)/2+1.2, {align:'right'});
+      doc.setDrawColor(200,200,200); doc.setLineWidth(.3); doc.line(16, H-12, W-16, H-12);
+      doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(130,130,130);
+      doc.text(`${RAZON}  ·  ${r.titulo} — Revisión ${_dd(r.version)}`, 16, H-8);
+      doc.text('Impreso desde Tablero RRHH el '+fmtF(hoyISO()), W-16, H-8, {align:'right'});
+    }
+  });
+}
+function _extractoOrg(doc, p, x, y, w){
+  const cadena = []; let a = p.depende_de, g = 0;
+  while (a && g++<20){ cadena.unshift(a); const s = perfiles.find(z=>z.puesto===a); a = s ? s.depende_de : ''; }
+  const sups = cadena.length>3 ? cadena.slice(-3) : cadena;
+  const hijos = perfiles.filter(z=>z.depende_de===p.puesto && z.estado!=='Baja').map(z=>z.puesto);
+  const bw = Math.min(w-4, 54), bh = 9, gap = 5, cx = x+w/2; let yy = y;
+  doc.setFont('helvetica','bold'); doc.setFontSize(7); doc.setTextColor(52,64,143); doc.text('UBICACIÓN EN EL ORGANIGRAMA', cx, yy, {align:'center'}); yy += 3.5;
+  function caja(t, cxx, yb, an, est){
+    const fill = est==='yo' ? [52,64,143] : est==='hijo' ? [253,248,236] : [251,241,217];
+    doc.setFillColor(...fill); doc.setDrawColor(est==='yo'?38:52, est==='yo'?47:64, est==='yo'?107:143); doc.setLineWidth(est==='yo'?.5:.3);
+    doc.roundedRect(cxx-an/2, yb, an, bh, 1, 1, 'FD');
+    doc.setTextColor(...(est==='yo'?[255,255,255]:[30,30,30])); doc.setFont('helvetica', est==='yo'?'bold':'normal');
+    let fs = est==='hijo'?6.2:7; doc.setFontSize(fs); let ls = doc.splitTextToSize(t, an-3);
+    while (ls.length>2 && fs>5.4){ fs-=.3; doc.setFontSize(fs); ls = doc.splitTextToSize(t, an-3); }
+    if (ls.length>2){ ls = ls.slice(0,2); ls[1] = ls[1].slice(0,-1)+'…'; }
+    const lh = fs*.38; ls.forEach((ln,i)=>doc.text(ln, cxx, yb+bh/2+1-(ls.length-1)*lh/2+i*lh, {align:'center'}));
+  }
+  function flecha(y1,y2){ doc.setDrawColor(90,90,90); doc.setLineWidth(.3); doc.line(cx,y1,cx,y2); doc.setFillColor(90,90,90); doc.triangle(cx-1.1,y2-1.6,cx+1.1,y2-1.6,cx,y2,'F'); }
+  sups.forEach(s=>{ caja(s, cx, yy, bw, 'sup'); flecha(yy+bh, yy+bh+gap); yy += bh+gap; });
+  caja(p.puesto, cx, yy, bw, 'yo'); yy += bh;
+  if (hijos.length){
+    const max = 3, vis = hijos.length>max ? hijos.slice(0,max-1).concat(['+ '+(hijos.length-(max-1))+' puestos más']) : hijos;
+    const n = vis.length, hg = 2.5, hw = Math.min(40, (w-hg*(n-1))/n), ybar = yy+gap/2+.5, yh = yy+gap+1;
+    doc.setDrawColor(90,90,90); doc.setLineWidth(.3); doc.line(cx, yy, cx, ybar);
+    const xs = vis.map((_,i)=>x+w/2-((n*hw+(n-1)*hg)/2)+hw/2+i*(hw+hg));
+    if (n>1) doc.line(xs[0], ybar, xs[n-1], ybar);
+    vis.forEach((h,i)=>{ doc.line(xs[i], ybar, xs[i], yh); caja(h, xs[i], yh, hw, 'hijo'); });
+    yy = yh+bh;
+  } else { doc.setFont('helvetica','italic'); doc.setFontSize(6.6); doc.setTextColor(120,120,120); doc.text('(No tiene personal a cargo)', cx, yy+4, {align:'center'}); yy += 6; }
+  return yy;
+}
+function _pdfPerfil(doc, p){
+  const W = doc.internal.pageSize.getWidth(), Hpg = doc.internal.pageSize.getHeight(), M = 16, CW = W-M*2;
+  const AZ = [52,64,143], OR = [221,166,42], TX = [40,40,48];
+  let y = 0;
+  const nuevaHoja = ()=>{ y = _encabezado(doc, FORM_PERFIL, p.version, p.fecha_version) + 7; };
+  const espacio = h=>{ if (y+h > Hpg-18){ doc.addPage(); nuevaHoja(); doc.setFont('helvetica','normal'); doc.setFontSize(9.3); doc.setTextColor(...TX); } };
+  const rotulo = t=>{
+    espacio(14); y += 2.5;
+    doc.setFillColor(...AZ); doc.rect(M, y-4.6, CW, 6.6, 'F'); doc.setFillColor(...OR); doc.rect(M, y-4.6, 1.6, 6.6, 'F');
+    doc.setFont('helvetica','bold'); doc.setFontSize(9.6); doc.setTextColor(255,255,255); doc.text(t.toUpperCase(), M+4, y); y += 6.5; doc.setTextColor(...TX);
+  };
+  const parrafo = t=>{ doc.setFont('helvetica','normal'); doc.setFontSize(9.3); doc.setTextColor(...TX);
+    doc.splitTextToSize(String(t||'—'), CW-2).forEach(ln=>{ espacio(5); doc.text(ln, M+1, y); y += 4.6; }); y += 1.5; };
+  const vinetas = (items, numerar)=>{ if (!items.length){ parrafo('—'); return; } items.forEach((t,i)=>{
+    doc.setFont('helvetica','normal'); doc.setFontSize(9.3); doc.setTextColor(...TX);
+    let txt = String(t).replace(/^\d+\.\s*/,''); let pref = numerar ? (i+1)+'.' : '';
+    const ls = doc.splitTextToSize(txt, CW-8); espacio(4.6*Math.min(ls.length,2)+1);
+    if (numerar){ doc.setFont('helvetica','bold'); doc.text(pref, M+1.5, y); doc.setFont('helvetica','normal'); } else { doc.setFillColor(...OR); doc.circle(M+2.6, y-1.2, .9, 'F'); }
+    ls.forEach(ln=>{ espacio(4.8); doc.text(ln, M+7, y); y += 4.5; }); y += .8; }); y += .8; };
+  const sub = t=>{ espacio(9); doc.setFont('helvetica','bold'); doc.setFontSize(9.3); doc.setTextColor(...AZ); doc.text(t, M+1, y); y += 4.8; doc.setTextColor(...TX); };
+  nuevaHoja();
+  // título del puesto
+  doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.setTextColor(...AZ); doc.text(p.puesto.toUpperCase(), M, y);
+  if (p.estado==='Borrador'){ doc.setFontSize(8.5); doc.setTextColor(...OR); doc.text('BORRADOR — PARA VALIDAR', W-M, y, {align:'right'}); }
+  doc.setDrawColor(...OR); doc.setLineWidth(.8); doc.line(M, y+2.5, W-M, y+2.5); y += 8;
+  // control del documento
+  doc.setFont('helvetica','normal'); doc.setFontSize(7.8); doc.setTextColor(110,110,110);
+  doc.splitTextToSize(`Código: ${FORM_PERFIL.codigo} (según Lista Maestra)  ·  Revisión: ${_dd(p.version)}  ·  Vigencia: ${fmtF(p.fecha_version)}  ·  Elaboró: RRHH  ·  Revisó: Resp. del SGC  ·  Aprobó: Gerencia General`, CW).forEach(ln=>{ doc.text(ln, M, y); y += 3.6; }); y += 1.6;
+  // tabla de datos + extracto de organigrama
+  const colOrg = 62, colTab = CW-colOrg-6, y0 = y;
+  const yOrg = _extractoOrg(doc, p, M+colTab+6, y0+2, colOrg);
+  const ac = aCargo(p);
+  const filas = [['Área / Sector', p.area||'—'], ['Reporta a', p.depende_de||'Nivel máximo de la organización'], ['Personal a cargo', ac.length ? 'Sí — '+ac.join(', ')+'.' : 'No'], ['Dotación', p.dotacion||'—']];
+  filas.forEach(([k,v])=>{
+    doc.setFont('helvetica','normal'); doc.setFontSize(8.8); const ls = doc.splitTextToSize(String(v), colTab-40); const h = Math.max(6.4, ls.length*4+2.6);
+    doc.setFillColor(238,240,248); doc.rect(M, y, 36, h, 'F'); doc.setDrawColor(210,212,222); doc.setLineWidth(.25); doc.rect(M, y, colTab, h); doc.line(M+36, y, M+36, y+h);
+    doc.setFont('helvetica','bold'); doc.setTextColor(...AZ); doc.text(k, M+2, y+4.3);
+    doc.setFont('helvetica','normal'); doc.setTextColor(...TX); ls.forEach((ln,i)=>doc.text(ln, M+38, y+4.3+i*4)); y += h;
+  });
+  y = Math.max(y, yOrg) + 4;
+  rotulo('Resumen del puesto'); parrafo(p.resumen);
+  rotulo('Responsabilidades y deberes'); vinetas(lineas(p.responsabilidades), true);
+  rotulo('Responsabilidades ISO 9001 (Calidad)');
+  const iso = lineas(p.resp_iso); const introIso = iso.length && !/^•/.test(String(p.resp_iso).trim()) && /en el marco/i.test(iso[0]) ? iso.shift() : 'En el marco del Sistema de Gestión de la Calidad conforme a ISO 9001 (versión vigente), este puesto tiene las siguientes responsabilidades:';
+  parrafo(introIso); vinetas(iso);
+  rotulo('Requisitos del puesto');
+  const req = lineas(p.requisitos); if (req.length>1) vinetas(req); else parrafo(req[0]||'—');
+  sub('Educación'); parrafo(p.educacion);
+  sub('Experiencia'); parrafo(p.experiencia);
+  rotulo('Habilidades y conocimientos'); vinetas(lineas(p.habilidades).map(x=>x.replace(/\.$/,'')));
+  rotulo('Competencias'); vinetas(lineas(p.competencias).map(x=>x.replace(/\.$/,'')));
+  rotulo('Equipos / herramientas que utiliza'); parrafo(p.equipos);
+  rotulo('Documentos y registros que maneja'); parrafo(p.documentos);
+  rotulo('Indicadores de desempeño'); vinetas(lineas(p.indicadores));
+  rotulo('Condiciones de trabajo'); parrafo(p.condiciones);
+  rotulo('Procedimientos internos que debe conocer');
+  const pr = lineas(p.procedimientos); const introPr = pr.length && /^cumplir/i.test(pr[0]) ? pr.shift() : 'Cumplir con lo establecido en los siguientes documentos del SGC (códigos según Lista Maestra de Documentos):';
+  parrafo(introPr); vinetas(pr);
+  // control de cambios
+  const hist = (p._hist||[]).slice().sort((a,b)=>b.v-a.v);
+  rotulo('Control de cambios');
+  const cw = [20, 26, CW-46];
+  const fila = (cols, bold)=>{
+    doc.setFont('helvetica', bold?'bold':'normal'); doc.setFontSize(8.2); doc.setTextColor(...TX);
+    const ps = cols.map((c,i)=>doc.splitTextToSize(String(c).replace(/→/g,'>'), cw[i]-3)); const h = Math.max(...ps.map(x=>x.length))*3.8+2.4;
+    espacio(h); if (bold){ doc.setFillColor(238,240,248); doc.rect(M, y-3.6, CW, h, 'F'); }
+    let x = M; ps.forEach((pt,i)=>{ doc.text(pt, x+1.5, y); x += cw[i]; });
+    doc.setDrawColor(215,215,215); doc.setLineWidth(.2); doc.line(M, y-3.6+h, M+CW, y-3.6+h); y += h;
+  };
+  fila(['Revisión','Fecha','Descripción del cambio'], true); hist.forEach(h=>fila([_dd(h.v), fmtF(h.fecha), h.cambios||'—']));
+  // validación de competencias
+  y += 4; espacio(58); rotulo('Validación de competencias');
+  { const x0 = M, top = y-1.5, h = 46;
+    doc.setDrawColor(150,150,150); doc.setLineWidth(.3); doc.rect(x0, top, CW, h);
+    const lbl = (t,x,yy)=>{ doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(...TX); doc.text(t,x,yy); return x+doc.getTextWidth(t)+2; };
+    const linea = (x1,x2,yy)=>{ doc.setDrawColor(160,160,160); doc.setLineWidth(.25); doc.line(x1,yy+.8,x2,yy+.8); };
+    const cb = (x,yy,t)=>{ doc.setDrawColor(...TX); doc.setLineWidth(.35); doc.rect(x,yy-3.2,3.6,3.6); doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.text(t,x+5.2,yy); return x+5.2+doc.getTextWidth(t)+7; };
+    let yy = top+7, xx = lbl('Colaborador:', x0+4, yy); linea(xx, x0+CW*.52, yy);
+    xx = lbl('Competencias validadas:', x0+CW*.56, yy); xx = cb(xx+1, yy, 'SÍ'); cb(xx, yy, 'NO');
+    yy += 9; lbl('Plan de acción (en caso de NO):', x0+4, yy);
+    linea(x0+4+doc.getTextWidth('Plan de acción (en caso de NO):')+2, x0+CW-4, yy); linea(x0+4, x0+CW-4, yy+6.5);
+    yy += 15; xx = lbl('Fecha:', x0+4, yy); linea(xx, x0+CW*.32, yy); xx = lbl('Evaluó (nombre y firma):', x0+CW*.36, yy); linea(xx, x0+CW-4, yy);
+    yy += 7.5; doc.setFont('helvetica','bolditalic'); doc.setFontSize(8.2); doc.setTextColor(...AZ); doc.text('Completar en perfil impreso y agregar a legajo.', x0+CW/2, yy, {align:'center'});
+    y = top+h+2; }
+  // firmas
+  y += 6; espacio(30);
+  const fw = CW/3;
+  [['Elaboró','RRHH'],['Revisó','Responsable del SGC'],['Aprobó','Gerencia General']].forEach(([t,q],i)=>{
+    const fx = M+i*fw; doc.setDrawColor(190,190,190); doc.setLineWidth(.3); doc.rect(fx, y, fw, 24);
+    doc.setFillColor(238,240,248); doc.rect(fx, y, fw, 6.5, 'F'); doc.rect(fx, y, fw, 6.5);
+    doc.setFont('helvetica','bold'); doc.setFontSize(8.6); doc.setTextColor(...AZ); doc.text(t, fx+fw/2, y+4.5, {align:'center'});
+    doc.setFont('helvetica','normal'); doc.setFontSize(8.2); doc.setTextColor(...TX); doc.text(q, fx+fw/2, y+11.5, {align:'center'});
+    doc.setTextColor(140,140,140); doc.text('Firma: ____________________', fx+fw/2, y+20, {align:'center'});
+  });
+}
+window.descargarPerfilPDF = id=>{
+  const p = perfiles.find(x=>x.id===id); if (!p) return;
+  const doc = _nuevoDoc(); if (!doc) return;
+  _pdfPerfil(doc, p);
+  _pie(doc, [{desde:1, hasta:doc.internal.getNumberOfPages(), titulo:p.puesto, version:p.version}], FORM_PERFIL);
+  doc.save(`Perfil_${_slug(p.puesto)}_Rev${_dd(p.version)}.pdf`);
+  showToast(`PDF generado: ${p.puesto} (Rev. ${_dd(p.version)})`);
+};
+window.descargarTodosPDF = ()=>{
+  const act = perfiles.filter(p=>p.estado==='Activo'); if (!act.length){ showToast('No hay perfiles vigentes para imprimir.', true); return; }
+  const doc = _nuevoDoc(); if (!doc) return;
+  const rangos = [];
+  act.forEach((p,i)=>{ if (i) doc.addPage(); const d = doc.internal.getNumberOfPages(); _pdfPerfil(doc, p); rangos.push({desde:d, hasta:doc.internal.getNumberOfPages(), titulo:p.puesto, version:p.version}); });
+  _pie(doc, rangos, FORM_PERFIL);
+  doc.save(`Perfiles_de_Puesto_Millennium_${hoyISO()}.pdf`);
+};
+
+// ═══════════════ CAPACITACIONES ═══════════════
+let expandedCapId = null;
+const capsY = ()=>allCaps.filter(c=>String(c.anio)===String(currentYear));
+const detalleFor = id=>allDetalle.filter(d=>d.cap_id===id);
+function nombreDet(d){ const e = personal.find(x=>x.id===d.personal_id); return e ? nombreCompleto(e) : d.personal; }
+function renderFiltersCap(){
+  const sel = document.getElementById('filterObjetivo'), cur = sel.value;
+  sel.innerHTML = '<option value="">Todos</option>' + [...new Set(capsY().map(c=>c.objetivo).filter(Boolean))].map(o=>`<option>${esc(o)}</option>`).join(''); sel.value = cur;
+}
+function badgeEf(v){ return v==='SI' ? '<span class="badge badge-verde">Eficaz</span>' : v==='NO' ? '<span class="badge badge-rojo">No eficaz</span>' : '<span class="badge badge-amarillo">Pendiente</span>'; }
+function renderCapTable(){
+  const fO = document.getElementById('filterObjetivo').value, fE = document.getElementById('filterEstadoCap').value;
+  const rows = capsY().filter(c=>(!fO||c.objetivo===fO) && (!fE||c.estado===fE));
+  document.getElementById('capEmpty').style.display = rows.length ? 'none' : 'block';
+  let html = '';
+  rows.forEach(c=>{
+    const det = detalleFor(c.id), ev = det.filter(d=>d.ef_resultado==='SI'||d.ef_resultado==='NO').length;
+    const eb = c.estado==='Realizada' ? 'badge-verde' : c.estado==='Reprogramada' ? 'badge-amarillo' : 'badge-gris';
+    html += `<tr class="cap-row" onclick="toggleCap('${c.id}')"><td><b>${esc(c.actividad)}</b></td><td><span class="badge badge-gris">${esc(c.objetivo)}</span></td><td>${esc(c.responsable)}</td>
+      <td><span class="badge ${eb}">${esc(c.estado)}</span> ${c.mes_programado?'· '+esc(c.mes_programado):''}</td><td>${det.length} (${ev} evaluados)</td>
+      <td onclick="event.stopPropagation()" style="white-space:nowrap;">${c.estado!=='Realizada'?`<button class="btn btn-ghost btn-sm" onclick="marcarRealizada('${c.id}')">Realizada</button> `:''}<button class="btn btn-ghost btn-sm" onclick="reprogramarCap('${c.id}')">Reprogramar</button></td></tr>`;
+    if (expandedCapId===c.id){
+      html += `<tr class="cap-detail"><td colspan="6"><div class="cap-detail-inner">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><b>Asistentes y eficacia individual</b><button class="btn btn-primary btn-sm" onclick="openAsisModal('${c.id}')">+ Agregar asistente</button></div>
+        <div class="table-wrap" style="max-height:300px;"><table><thead><tr><th>Personal</th><th>Asist.</th><th>Fecha</th><th>Método eficacia</th><th>Resultado</th><th>Obs.</th><th></th></tr></thead><tbody>
+        ${det.map(d=>`<tr><td>${esc(nombreDet(d))}</td><td>${esc(d.asistencia)}</td><td>${fmtF(d.fecha)}</td><td>${esc(d.ef_metodo)}</td><td>${badgeEf(d.ef_resultado)}</td><td>${esc(d.ef_obs)}</td>
+          <td><button class="btn btn-ghost btn-sm" onclick="openAsisModal('${c.id}','${d.id}')">Editar</button></td></tr>`).join('') || '<tr><td colspan="7" class="hint">Sin asistentes cargados.</td></tr>'}
+        </tbody></table></div></div></td></tr>`;
+    }
+  });
+  document.getElementById('capTableBody').innerHTML = html;
+}
+window.toggleCap = id=>{ expandedCapId = expandedCapId===id ? null : id; renderCapTable(); };
+['filterObjetivo','filterEstadoCap'].forEach(id=>document.getElementById(id).addEventListener('change', renderCapTable));
+document.getElementById('btnNuevaCap').addEventListener('click', ()=>{ document.getElementById('capActividad').value=''; document.getElementById('capResponsable').value=''; document.getElementById('capEstado').value='Programada'; document.getElementById('capOverlay').classList.add('open'); });
+const saveCaps = ()=>writeSheet('CAPACITACIONES_'+currentYear, H_CAP, capsY());
+const saveDet = ()=>writeSheet('CAP_DETALLE_'+currentYear, H_DET, allDetalle.filter(d=>String(d.anio)===String(currentYear)));
+document.getElementById('capGuardar').addEventListener('click', async ()=>{
+  const actividad = document.getElementById('capActividad').value.trim(); if (!actividad){ alert('Completá la actividad.'); return; }
+  allCaps.push({id:uid('cap'), anio:currentYear, actividad, objetivo:document.getElementById('capObjetivo').value, responsable:document.getElementById('capResponsable').value,
+    estado:document.getElementById('capEstado').value, mes_programado:document.getElementById('capMes').value, motivo_reprogramacion:''});
+  await saveCaps(); await saveHistorial('Nueva capacitación', actividad, '');
+  document.getElementById('capOverlay').classList.remove('open'); renderAll(); showToast('Capacitación creada');
+});
+window.marcarRealizada = async id=>{ const c = allCaps.find(x=>x.id===id); c.estado='Realizada'; await saveCaps(); renderAll(); };
+window.reprogramarCap = async id=>{
+  const c = allCaps.find(x=>x.id===id); const m = prompt('Nuevo mes programado:', c.mes_programado||''); if (m===null) return;
+  c.estado='Reprogramada'; c.mes_programado=m; c.motivo_reprogramacion = prompt('Motivo de la reprogramación:')||'';
+  await saveCaps(); await saveHistorial('Reprogramación', c.actividad, `Nuevo mes: ${m}`); renderAll();
+};
+function renderPersonalSelect(sel, incluirBajas){
+  const l = personal.filter(p=>incluirBajas || p.estado==='Activo').sort((a,b)=>nombreCompleto(a).localeCompare(nombreCompleto(b),'es'));
+  sel.innerHTML = l.map(p=>`<option value="${p.id}">${esc(nombreCompleto(p))}${p.estado==='Baja'?' (baja)':''}</option>`).join('');
+}
+function syncEf(){
+  const m = document.getElementById('asisEfMetodo').value, pid = document.getElementById('asisPersonal').value, rs = document.getElementById('asisEfResultado');
+  if (m==='Evaluación de desempeño del colaborador'){
+    const ev = allEval.find(e=>String(e.anio)===String(currentYear) && e.personal_id===pid); rs.disabled = true;
+    if (ev){ rs.value = /^Apto/.test(ev.resultado) ? 'SI' : 'NO'; document.getElementById('asisEfObs').value = `Vinculado a evaluación de desempeño ${currentYear}: ${ev.resultado} (${ev.promedio}/5).`; }
+    else { rs.value=''; document.getElementById('asisEfObs').value = `Sin evaluación de desempeño ${currentYear} cargada todavía.`; }
+  } else rs.disabled = false;
+}
+['asisEfMetodo','asisPersonal'].forEach(id=>document.getElementById(id).addEventListener('change', syncEf));
+window.openAsisModal = (capId, asisId)=>{
+  document.getElementById('asisCapId').value = capId; renderPersonalSelect(document.getElementById('asisPersonal'), !!asisId);
+  const d = asisId ? allDetalle.find(x=>x.id===asisId) : null;
+  document.getElementById('asisModalTitle').textContent = d ? 'Editar asistente' : 'Agregar asistente';
+  document.getElementById('asisId').value = d ? d.id : '';
+  if (d) document.getElementById('asisPersonal').value = d.personal_id;
+  document.getElementById('asisAsistencia').value = d ? (d.asistencia||'SI') : 'SI';
+  document.getElementById('asisFecha').value = d ? fmtISO(d.fecha) : hoyISO();
+  document.getElementById('asisEfResp').value = d ? d.ef_responsable : '';
+  document.getElementById('asisEfMetodo').value = d ? (d.ef_metodo||'Otro') : 'Seguimiento en el puesto de trabajo (jefe o superior)';
+  document.getElementById('asisEfResultado').value = d ? d.ef_resultado : '';
+  document.getElementById('asisEfObs').value = d ? d.ef_obs : '';
+  document.getElementById('asisOverlay').classList.add('open'); syncEf();
+};
+document.getElementById('asisGuardar').addEventListener('click', async ()=>{
+  const id = document.getElementById('asisId').value, pid = document.getElementById('asisPersonal').value, e = personal.find(x=>x.id===pid);
+  if (!e){ alert('Elegí una persona.'); return; }
+  const data = {cap_id:document.getElementById('asisCapId').value, anio:currentYear, personal_id:pid, personal:nombreCompleto(e), asistencia:document.getElementById('asisAsistencia').value,
+    fecha:document.getElementById('asisFecha').value, ef_responsable:document.getElementById('asisEfResp').value, ef_metodo:document.getElementById('asisEfMetodo').value,
+    ef_fecha:hoyISO(), ef_resultado:document.getElementById('asisEfResultado').value, ef_obs:document.getElementById('asisEfObs').value};
+  if (id) Object.assign(allDetalle.find(x=>x.id===id), data); else allDetalle.push({id:uid('det'), ...data});
+  await saveDet(); document.getElementById('asisOverlay').classList.remove('open'); renderAll(); showToast('Guardado');
+});
+
+// ═══════════════ DESEMPEÑO ═══════════════
+const evalY = ()=>allEval.filter(e=>String(e.anio)===String(currentYear));
+function badgeRes(r){ const c = {'Apto destacado':'badge-verde','Apto':'badge-verde','Con observaciones':'badge-amarillo','No apto':'badge-rojo'}[r]||'badge-gris'; return `<span class="badge ${c}">${esc(r||'—')}</span>`; }
+function resultadoDe(prom){ return prom>=4.5 ? 'Apto destacado' : prom>=3.5 ? 'Apto' : prom>=2.5 ? 'Con observaciones' : 'No apto'; }
+function renderEvalTable(){
+  const rows = evalY();
+  document.getElementById('evalEmpty').style.display = rows.length ? 'none' : 'block';
+  document.getElementById('evalTableBody').innerHTML = rows.map(e=>{
+    const p = personal.find(x=>x.id===e.personal_id);
+    return `<tr><td><b>${p?`<span class="link" onclick="verFicha('${p.id}')">${esc(nombreCompleto(p))}</span>`:esc(e.personal)}</b></td><td>${esc(p?p.puesto:'')}</td><td>${esc(e.puntaje_total)}/100</td><td>${esc(e.promedio)}</td><td>${badgeRes(e.resultado)}</td><td>${esc(e.evaluador)}</td><td>${fmtF(e.fecha)}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="openEvalModal('${e.id}')">Ver / Editar</button></td></tr>`;
+  }).join('');
+}
+function renderCriterios(scores){
+  const areas = {}; CRITERIOS.forEach(([a,i])=>(areas[a]=areas[a]||[]).push(i));
+  document.getElementById('evCriteriosWrap').innerHTML = Object.keys(areas).map(a=>`<div style="margin-top:10px;"><b style="font-size:12.5px;color:var(--prim);">${a}</b></div>` + areas[a].map(it=>{
+    const v = scores[it]||'';
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--gris-200);"><span style="font-size:12.5px;">${it}</span>
+      <select class="ev-crit" data-item="${esc(it)}" style="width:70px;" onchange="recalcEval()"><option value="">-</option>${[1,2,3,4,5].map(n=>`<option ${v==n?'selected':''}>${n}</option>`).join('')}</select></div>`;
+  }).join('')).join('');
+}
+window.recalcEval = ()=>{
+  let t=0, n=0; document.querySelectorAll('.ev-crit').forEach(s=>{ if (s.value){ t+=Number(s.value); n++; } });
+  document.getElementById('evTotal').value = n ? `${t}/100 (${n}/${CRITERIOS.length} completados)` : '';
+  const pr = n ? Math.round(t/n*100)/100 : 0; document.getElementById('evResultado').value = n ? `${pr} — ${resultadoDe(pr)}` : '';
+};
+window.openEvalModal = id=>{
+  const e = id ? allEval.find(x=>x.id===id) : null;
+  document.getElementById('evalModalTitle').textContent = e ? 'Editar evaluación de desempeño' : 'Nueva evaluación de desempeño';
+  document.getElementById('evId').value = e ? e.id : ''; renderPersonalSelect(document.getElementById('evPersonal'), !!e);
+  if (e) document.getElementById('evPersonal').value = e.personal_id;
+  document.getElementById('evFecha').value = e ? fmtISO(e.fecha) : hoyISO();
+  document.getElementById('evEvaluador').value = e ? e.evaluador : 'Dirección';
+  document.getElementById('evObs').value = e ? e.observaciones : '';
+  renderCriterios(e ? parseJSON(e.criterios, {}) : {}); recalcEval();
+  document.getElementById('evalOverlay').classList.add('open');
+};
+document.getElementById('btnNuevaEval').addEventListener('click', ()=>openEvalModal());
+document.getElementById('evGuardar').addEventListener('click', async ()=>{
+  const id = document.getElementById('evId').value, scores = {}; let t=0, n=0;
+  document.querySelectorAll('.ev-crit').forEach(s=>{ if (s.value){ scores[s.dataset.item]=Number(s.value); t+=Number(s.value); n++; } });
+  if (!n){ alert('Completá al menos un criterio.'); return; }
+  const pid = document.getElementById('evPersonal').value, p = personal.find(x=>x.id===pid); if (!p){ alert('Elegí una persona.'); return; }
+  const pr = Math.round(t/n*100)/100;
+  const data = {anio:currentYear, personal_id:pid, personal:nombreCompleto(p), puntaje_total:t, promedio:pr, resultado:resultadoDe(pr), evaluador:document.getElementById('evEvaluador').value,
+    fecha:document.getElementById('evFecha').value, observaciones:document.getElementById('evObs').value, criterios:JSON.stringify(scores)};
+  if (id) Object.assign(allEval.find(x=>x.id===id), data); else allEval.push({id:uid('ev'), ...data});
+  await writeSheet('EVAL_DESEMPENO_'+currentYear, H_EVAL, evalY());
+  await saveHistorial('Evaluación de desempeño', data.personal, `${data.resultado} (${pr}/5)`);
+  document.getElementById('evalOverlay').classList.remove('open'); renderAll(); showToast('Evaluación guardada');
+});
+
+// ═══════════════ FICHA DE EMPLEADO ═══════════════
+let FICHA_ID = '';
+window.verFicha = id=>{ FICHA_ID = id; showTab('ficha'); };
+function renderFichaSelect(){
+  const sel = document.getElementById('fichaSelect');
+  const l = [...personal].sort((a,b)=>(a.estado===b.estado?0:a.estado==='Activo'?-1:1) || nombreCompleto(a).localeCompare(nombreCompleto(b),'es'));
+  sel.innerHTML = l.map(p=>`<option value="${p.id}">${esc(nombreCompleto(p))}${p.estado==='Baja'?' (baja)':''}${p.legajo?' · Leg. '+esc(p.legajo):''}</option>`).join('');
+  if (FICHA_ID && l.some(p=>p.id===FICHA_ID)) sel.value = FICHA_ID; else FICHA_ID = sel.value;
+}
+document.getElementById('fichaSelect').addEventListener('change', e=>{ FICHA_ID = e.target.value; renderFicha(); });
+const VAL_OPC = {C:'Cumple', D:'En desarrollo', N:'No cumple'};
+const VAL_BADGE = {C:'badge-verde', D:'badge-amarillo', N:'badge-rojo'};
+function estadoComps(e){
+  const vistos = {}, comps = [];
+  puestosDe(e).forEach(pu=>{ const pf = perfiles.find(x=>x.puesto===pu); if (!pf) return;
+    [['Competencias', pf.competencias], ['Habilidades y conocimientos', pf.habilidades]].forEach(([cat, txt])=>lineas(txt).forEach(n=>{ const nombre = n.replace(/\.$/,''); const k = norm(nombre); if (!vistos[k]){ vistos[k]=1; comps.push({cat, nombre}); } }));
+  });
+  comps.sort((a,b)=>a.cat===b.cat?0:a.cat==='Competencias'?-1:1);
+  let ok=0, brecha=0, sin=0, des=0;
+  const filas = comps.map(c=>{ const v = e._comp[c.nombre] || ''; if (!v) sin++; else if (v==='C') ok++; else if (v==='D'){ des++; brecha++; } else brecha++; return {...c, actual:v}; });
+  return {filas, ok, brecha, sin, des, total:comps.length};
+}
+function capsDe(e){
+  return allDetalle.filter(d=>d.personal_id===e.id).map(d=>{ const c = allCaps.find(x=>x.id===d.cap_id)||{}; return {...d, actividad:c.actividad, objetivo:c.objetivo}; })
+    .sort((a,b)=>String(b.anio).localeCompare(String(a.anio)) || String(b.fecha).localeCompare(String(a.fecha)));
+}
+function evalsDe(e){ return allEval.filter(v=>v.personal_id===e.id).sort((a,b)=>String(b.anio).localeCompare(String(a.anio))); }
+function renderFicha(){
+  renderFichaSelect();
+  const e = personal.find(x=>x.id===FICHA_ID), cont = document.getElementById('fichaContent');
+  if (!e){ cont.innerHTML = '<div class="empty"><div class="empty-icon">&#128193;</div>Cargá la nómina primero.</div>'; return; }
+  const p = perfilDe(e), ind = estadoInduccion(e), ec = estadoComps(e), caps = capsDe(e), evs = evalsDe(e);
+  const ini = ((e.apellido||'?')[0] + ((e.nombre||'')[0]||'')).toUpperCase();
+  const compRows = ec.filas.map((c,i)=>{
+    const est = c.actual ? `<span class="badge ${VAL_BADGE[c.actual]}">${VAL_OPC[c.actual]}</span>` : '<span class="badge badge-gris">Sin evaluar</span>';
+    return `<tr><td><span class="hint">${esc(c.cat)}</span><br>${esc(c.nombre)}</td>
+      <td><select onchange="setCompEmp('${e.id}', ${i}, this.value)"><option value="">—</option>${Object.entries(VAL_OPC).map(([k,l])=>`<option value="${k}" ${c.actual===k?'selected':''}>${l}</option>`).join('')}</select></td><td>${est}</td></tr>`;
+  }).join('') || `<tr><td colspan="3" class="hint">${p?'El perfil no tiene competencias ni habilidades cargadas.':'Asigná un puesto para ver las competencias requeridas.'}</td></tr>`;
+  cont.innerHTML = `
+    <div class="ficha-head"><div class="avatar">${esc(ini)}</div>
+      <div><div class="nm">${esc(nombreCompleto(e))}</div><div class="sub">${esc(e.puesto||'Sin puesto asignado')}${adicionalesDe(e).length?' + '+adicionalesDe(e).map(esc).join(' + '):''}${p?' · '+esc(p.area):''}${e.legajo?' · Legajo '+esc(e.legajo):''}${e.dni?' · DNI '+esc(e.dni):''}</div></div>
+      <div class="acc">${p?`<button class="btn btn-ghost btn-sm" onclick="descargarPerfilPDF('${p.id}')">&#128424; Perfil del puesto</button>`:''}
+        <button class="btn btn-primary btn-sm" onclick="descargarFichaPDF('${e.id}')">&#128424; Ficha PDF</button>
+        <button class="btn btn-ghost btn-sm" onclick="editPersonal('${e.id}')">Editar</button></div></div>
+    <div class="kv">
+      <div><b>Estado</b>${e.estado==='Activo'?'<span class="badge badge-verde">Activo</span>':`<span class="badge badge-gris">Baja ${fmtF(e.fecha_baja)}</span>`}</div>
+      <div><b>Fecha de ingreso</b>${fmtF(e.fecha_ingreso)||'—'}</div>
+      <div><b>Antigüedad</b>${antiguedad(e.fecha_ingreso, e.estado==='Baja'?e.fecha_baja:null)}</div>
+      <div><b>Reporta a</b>${p ? esc(p.depende_de||'Nivel máximo') : '—'}</div>
+      <div><b>Inducción</b><span class="badge ${ind.cls}">${ind.label}</span></div>
+      ${adicionalesDe(e).length?`<div><b>Puestos adicionales</b>${adicionalesDe(e).map(esc).join('<br>')}</div>`:''}
+      <div><b>Contacto</b>${esc([e.telefono, e.email].filter(Boolean).join(' · '))||'—'}</div>
+      ${e.estado==='Baja'?`<div><b>Motivo de baja</b>${esc(e.motivo_baja)||'—'}</div>`:''}
+      ${e.obs?`<div><b>Observaciones</b>${esc(e.obs)}</div>`:''}
+    </div>
+    <div class="cards">
+      <div class="card navy"><div class="card-label">Competencias que cumple</div><div class="card-value">${ec.ok}/${ec.total}</div><div class="card-sub">${ec.des} en desarrollo · ${ec.brecha-ec.des} no cumple · ${ec.sin} sin evaluar</div></div>
+      <div class="card"><div class="card-label">Capacitaciones recibidas</div><div class="card-value">${caps.length}</div><div class="card-sub">${caps.filter(c=>c.ef_resultado==='SI').length} eficaces</div></div>
+      <div class="card navy"><div class="card-label">Último desempeño</div><div class="card-value" style="font-size:18px">${evs[0]?esc(evs[0].resultado):'—'}</div><div class="card-sub">${evs[0]?evs[0].anio+' · '+evs[0].promedio+'/5':'Sin evaluaciones'}</div></div>
+    </div>
+    <div class="panel-title">Validación de competencias y habilidades del puesto${adicionalesDe(e).length?' (todos sus puestos)':''}</div>
+    <div class="hint" style="margin-bottom:8px">Marcá para cada una si la persona Cumple, está En desarrollo o No cumple: queda registrado como validación de competencias (lo que pide el perfil impreso). Lo que no cumple es una brecha para el plan de capacitación.</div>
+    <div class="table-wrap" style="margin-bottom:18px"><table><thead><tr><th>Competencia / habilidad</th><th>Evaluación</th><th>Estado</th></tr></thead><tbody>${compRows}</tbody></table></div>
+    ${e._comp._fecha?`<div class="hint" style="margin:-10px 0 18px">Última validación: ${fmtF(e._comp._fecha)}</div>`:''}
+    <div class="chart-grid" style="margin-bottom:18px">
+      <div class="panel" style="box-shadow:none;border:1px solid var(--gris-200);margin-bottom:0"><div class="panel-title" style="font-size:12.5px">Promedio de desempeño por año (sobre 5)</div><div class="chart-box" style="height:200px"><canvas id="fichaChartD"></canvas></div></div>
+      <div class="panel" style="box-shadow:none;border:1px solid var(--gris-200);margin-bottom:0"><div class="panel-title" style="font-size:12.5px">Capacitaciones y eficacia por año</div><div class="chart-box" style="height:200px"><canvas id="fichaChartC"></canvas></div></div>
+    </div>
+    <div class="panel-title">Evaluaciones de desempeño (${evs.length})</div>
+    <div class="table-wrap" style="margin-bottom:18px"><table><thead><tr><th>Año</th><th>Puntaje</th><th>Promedio</th><th>Resultado</th><th>Evaluador</th><th>Fecha</th></tr></thead><tbody>
+      ${evs.map(v=>`<tr><td>${v.anio}</td><td>${esc(v.puntaje_total)}/100</td><td>${esc(v.promedio)}</td><td>${badgeRes(v.resultado)}</td><td>${esc(v.evaluador)}</td><td>${fmtF(v.fecha)}</td></tr>`).join('') || '<tr><td colspan="6" class="hint">Sin evaluaciones registradas.</td></tr>'}</tbody></table></div>
+    <div class="panel-title">Capacitaciones recibidas (${caps.length})</div>
+    <div class="table-wrap"><table><thead><tr><th>Año</th><th>Actividad</th><th>Objetivo</th><th>Fecha</th><th>Método eficacia</th><th>Resultado</th><th>Observaciones</th></tr></thead><tbody>
+      ${caps.map(r=>`<tr><td>${r.anio}</td><td>${esc(r.actividad)}</td><td><span class="badge badge-gris">${esc(r.objetivo)}</span></td><td>${fmtF(r.fecha)}</td><td>${esc(r.ef_metodo)}</td><td>${badgeEf(r.ef_resultado)}</td><td>${esc(r.ef_obs)}</td></tr>`).join('') || '<tr><td colspan="7" class="hint">Sin capacitaciones registradas.</td></tr>'}</tbody></table></div>`;
+  fichaCharts(evs, caps);
+}
+window.setCompEmp = async (id, i, val)=>{
+  const e = personal.find(x=>x.id===id), c = estadoComps(e).filas[i]; if (!c) return;
+  if (val==='') delete e._comp[c.nombre]; else e._comp[c.nombre] = val;
+  e._comp._fecha = hoyISO();
+  await savePersonal(); renderFicha(); renderResumen();
+};
+let chD, chC;
+function fichaCharts(evs, caps){
+  const anios = [...new Set([...evs.map(e=>String(e.anio)), ...caps.map(r=>String(r.anio))])].sort();
+  const L = anios.length ? anios : ['Sin datos'];
+  if (chD) chD.destroy(); if (chC) chC.destroy();
+  if (!window.Chart) return;
+  chD = new Chart(document.getElementById('fichaChartD'), {type:'line', data:{labels:L, datasets:[{label:'Promedio', data:anios.map(a=>{ const e = evs.find(x=>String(x.anio)===a); return e?Number(e.promedio):null; }), borderColor:'#34408F', backgroundColor:'#E3B547', tension:.3, spanGaps:true}]}, options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{min:0,max:5}}}});
+  const cnt = f=>anios.map(a=>caps.filter(r=>String(r.anio)===a && f(r)).length);
+  chC = new Chart(document.getElementById('fichaChartC'), {type:'bar', data:{labels:L, datasets:[{label:'Eficaz', data:cnt(r=>r.ef_resultado==='SI'), backgroundColor:'#3E7D5A'},{label:'No eficaz', data:cnt(r=>r.ef_resultado==='NO'), backgroundColor:'#B42318'},{label:'Pendiente', data:cnt(r=>r.ef_resultado!=='SI'&&r.ef_resultado!=='NO'), backgroundColor:'#B7791F'}]}, options:{responsive:true, maintainAspectRatio:false, scales:{x:{stacked:true}, y:{stacked:true, beginAtZero:true, ticks:{precision:0}}}}});
+}
+window.descargarFichaPDF = id=>{
+  const e = personal.find(x=>x.id===id); const doc = _nuevoDoc(); if (!doc || !e) return;
+  const p = perfilDe(e), W = doc.internal.pageSize.getWidth(), Hpg = doc.internal.pageSize.getHeight(), M = 16, CW = W-M*2, TX = [45,45,45], NAR = [52,64,143];
+  let y = 0;
+  const hoja = ()=>{ y = _encabezado(doc, FORM_FICHA, 0, hoyISO()) + 8; };
+  const espacio = h=>{ if (y+h > Hpg-18){ doc.addPage(); hoja(); } };
+  const rotulo = t=>{ espacio(14); y += 4; doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(...NAR); doc.text(t, M, y); y += 5.5; };
+  const fila = (cols, ws, bold)=>{
+    doc.setFont('helvetica', bold?'bold':'normal'); doc.setFontSize(8.6); doc.setTextColor(...TX);
+    const ps = cols.map((c,i)=>doc.splitTextToSize(String(c==null||c===''?'—':c), ws[i]-2)); const h = Math.max(...ps.map(x=>x.length))*4.1+2;
+    espacio(h); if (bold){ doc.setFillColor(238,241,248); doc.rect(M, y-3.6, CW, h, 'F'); }
+    let x = M; ps.forEach((pt,i)=>{ doc.text(pt, x+1, y); x += ws[i]; }); doc.setDrawColor(220,220,220); doc.setLineWidth(.2); doc.line(M, y-3.6+h, M+CW, y-3.6+h); y += h;
+  };
+  hoja();
+  doc.setFillColor(31,37,87); doc.roundedRect(M, y, CW, 19, 2.5, 2.5, 'F');
+  doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.text(nombreCompleto(e), M+6, y+8.5);
+  doc.setFont('helvetica','normal'); doc.setFontSize(8.6); doc.setTextColor(251,241,217);
+  doc.text([[e.puesto||'Sin puesto asignado', ...adicionalesDe(e)].join(' + '), p?p.area:'', e.legajo?'Legajo '+e.legajo:'', e.dni?'DNI '+e.dni:''].filter(Boolean).join('  ·  '), M+6, y+14.5);
+  doc.setFont('helvetica','bold'); doc.text(e.estado==='Baja'?'BAJA '+fmtF(e.fecha_baja):'ACTIVO', W-M-6, y+8.5, {align:'right'}); y += 26;
+  const c4 = [CW/4,CW/4,CW/4,CW/4];
+  fila(['Fecha de ingreso','Antigüedad','Reporta a','Inducción'], c4, true);
+  fila([fmtF(e.fecha_ingreso), antiguedad(e.fecha_ingreso, e.estado==='Baja'?e.fecha_baja:null), p?(p.depende_de||'Nivel máximo'):'—', estadoInduccion(e).label], c4);
+  if (e.telefono || e.email) fila(['Contacto: '+[e.telefono, e.email].filter(Boolean).join(' · ')], [CW]);
+  if (e.estado==='Baja') fila(['Motivo de baja: '+(e.motivo_baja||'—')], [CW]);
+  const ec = estadoComps(e);
+  rotulo(`Validación de competencias (${ec.ok}/${ec.total} cumple)`);
+  const wc = [CW*.3, CW*.5, CW*.2];
+  fila(['Tipo','Competencia / habilidad','Evaluación'], wc, true);
+  ec.filas.forEach(c=>fila([c.cat, c.nombre, c.actual ? VAL_OPC[c.actual] : 'Sin evaluar'], wc));
+  if (!ec.filas.length) fila(['Sin competencias definidas para el puesto.'], [CW]);
+  rotulo('Capacitaciones recibidas');
+  const caps = capsDe(e), wk = [CW*.08, CW*.42, CW*.14, CW*.2, CW*.16];
+  if (!caps.length) fila(['Sin capacitaciones registradas.'], [CW]);
+  else { fila(['Año','Actividad','Fecha','Método eficacia','Resultado'], wk, true); caps.forEach(r=>fila([r.anio, r.actividad, fmtF(r.fecha), r.ef_metodo, r.ef_resultado==='SI'?'Eficaz':r.ef_resultado==='NO'?'No eficaz':'Pendiente'], wk)); }
+  rotulo('Evaluaciones de desempeño');
+  const evs = evalsDe(e), we = [CW*.1, CW*.15, CW*.15, CW*.25, CW*.35];
+  if (!evs.length) fila(['Sin evaluaciones registradas.'], [CW]);
+  else { fila(['Año','Puntaje','Promedio','Resultado','Evaluador'], we, true); evs.forEach(v=>fila([v.anio, v.puntaje_total+'/100', v.promedio+'/5', v.resultado, v.evaluador], we)); }
+  y += 14; espacio(16);
+  const fw = (CW-20)/2;
+  ['Firma del colaborador','RRHH / Dirección'].forEach((t,i)=>{ const fx = M+i*(fw+20); doc.setDrawColor(120,120,120); doc.setLineWidth(.3); doc.line(fx, y, fx+fw, y); doc.setFont('helvetica','normal'); doc.setFontSize(7.6); doc.setTextColor(90,90,90); doc.text(t, fx+fw/2, y+4, {align:'center'}); });
+  _pie(doc, [{desde:1, hasta:doc.internal.getNumberOfPages(), titulo:'Ficha de '+nombreCompleto(e), version:0}], FORM_FICHA);
+  doc.save(`Ficha_${_slug(nombreCompleto(e))}_${hoyISO()}.pdf`);
+};
+
+// ═══════════════ RESUMEN ═══════════════
+let chArea, chInd, chEf;
+function renderResumen(){
+  const act = activos(), pAct = perfiles.filter(p=>p.estado!=='Baja');
+  const ind = act.map(estadoInduccion);
+  const pend = ind.filter(i=>/^Pendiente/.test(i.label)).length, venc = ind.filter(i=>/^Vencida/.test(i.label)).length, comp = ind.filter(i=>/^Completa/.test(i.label)).length;
+  const vac = pAct.filter(p=>!ocupantes(p.puesto).length).length, sinP = act.filter(e=>!perfilDe(e)).length;
+  const detY = allDetalle.filter(d=>String(d.anio)===String(currentYear));
+  const evd = detY.filter(d=>d.ef_resultado==='SI'||d.ef_resultado==='NO').length, ef = detY.filter(d=>d.ef_resultado==='SI').length;
+  let cOk=0, cTot=0; act.forEach(e=>{ const s = estadoComps(e); cOk+=s.ok; cTot+=s.total; });
+  document.getElementById('resumenCards').innerHTML = `
+    <div class="card navy"><div class="card-label">Personal activo</div><div class="card-value">${act.length}</div><div class="card-sub">${personal.length-act.length} bajas registradas</div></div>
+    <div class="card navy"><div class="card-label">Perfiles de puesto</div><div class="card-value">${pAct.filter(p=>p.estado==='Activo').length}</div><div class="card-sub">${pAct.filter(p=>p.estado==='Borrador').length} en borrador · ${vac} sin ocupante</div></div>
+    <div class="card ${sinP?'alerta':''}"><div class="card-label">Personal sin puesto</div><div class="card-value">${sinP}</div><div class="card-sub">Asignar perfil en Nómina</div></div>
+    <div class="card"><div class="card-label">Inducción pendiente</div><div class="card-value">${pend}</div></div>
+    <div class="card ${venc?'alerta':''}"><div class="card-label">Inducción vencida</div><div class="card-value">${venc}</div></div>
+    <div class="card"><div class="card-label">Competencias validadas</div><div class="card-value">${cTot?Math.round(cOk/cTot*100):0}%</div><div class="card-sub">${cOk} de ${cTot} (personal activo)</div></div>
+    <div class="card"><div class="card-label">Capacitaciones ${currentYear}</div><div class="card-value">${capsY().length}</div><div class="card-sub">${capsY().filter(c=>c.estado==='Realizada').length} realizadas</div></div>
+    <div class="card"><div class="card-label">% Eficacia</div><div class="card-value">${evd?Math.round(ef/evd*100):0}%</div><div class="card-sub">${evd} de ${detY.length} evaluadas</div></div>`;
+  document.getElementById('coberturaBody').innerHTML = pAct.map(p=>{
+    const occ = ocupantes(p.puesto); let ok=0, tot=0; occ.forEach(e=>{ const s = estadoComps(e); ok+=s.ok; tot+=s.total; });
+    return `<tr><td><b>${esc(p.puesto)}</b></td><td>${esc(p.area)}</td><td>${occ.length?occ.map(e=>`<span class="link" onclick="verFicha('${e.id}')">${esc(nombreCompleto(e))}</span>`).join(', '):'<span class="badge badge-amarillo">Vacante</span>'}</td>
+      <td>${tot?`${Math.round(ok/tot*100)}% <span class="hint">(${ok}/${tot})</span>`:'—'}</td></tr>`;
+  }).join('') || '<tr><td colspan="4" class="hint">Sin perfiles cargados.</td></tr>';
+  if (!window.Chart) return;
+  const areas = [...new Set(pAct.map(p=>p.area).filter(Boolean))];
+  const dataA = areas.map(a=>act.filter(e=>areaDe(e)===a).length);
+  if (sinP){ areas.push('Sin puesto'); dataA.push(sinP); }
+  if (chArea) chArea.destroy();
+  chArea = new Chart(document.getElementById('chartArea'), {type:'bar', data:{labels:areas.length?areas:['Sin datos'], datasets:[{data:areas.length?dataA:[0], backgroundColor:areas.map(a=>a==='Sin puesto'?'#B7791F':'#1F2557'), borderRadius:5}]}, options:{indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{beginAtZero:true, ticks:{precision:0}}}}});
+  if (chInd) chInd.destroy();
+  chInd = new Chart(document.getElementById('chartInduccion'), {type:'doughnut', data:{labels:['Completa','Pendiente','Vencida','No aplica'], datasets:[{data:[comp,pend,venc,act.length-comp-pend-venc], backgroundColor:['#3E7D5A','#B7791F','#B42318','#B3B6BC']}]}, options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}}});
+  if (chEf) chEf.destroy();
+  chEf = new Chart(document.getElementById('chartEficacia'), {type:'doughnut', data:{labels:['Eficaz','No eficaz','Pendiente'], datasets:[{data:[ef, evd-ef, detY.length-evd], backgroundColor:['#3E7D5A','#B42318','#B7791F']}]}, options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}}});
+}
+
+function renderAll(){
+  document.getElementById('seedBanner').style.display = perfiles.length ? 'none' : 'flex';
+  document.getElementById('nominaBanner').style.display = (perfiles.length && !personal.length) ? 'flex' : 'none';
+  renderAreaFilter(); renderFiltersCap(); renderNomina(); renderPerfiles(); renderCapTable(); renderEvalTable();
+  if (currentTab==='resumen') renderResumen();
+  if (currentTab==='organigrama'){ renderOrgTable(); drawOrganigrama(); }
+  if (currentTab==='ficha') renderFicha();
+}
+
+document.getElementById('brandLogo').src = LOGO_SVG;
+(async function init(){
+  await loadYears();
+  currentYear = years.includes(String(new Date().getFullYear())) ? String(new Date().getFullYear()) : years[years.length-1];
+  renderYearSelect();
+  await loadAll();
+  renderAll();
+})();
+</script>
+</body>
+</html>
